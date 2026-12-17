@@ -80,13 +80,19 @@ const assert=require('node:assert/strict')
  assert.equal(g.s.chapter,8);assert.equal(g.s.owned.includes(3),!deal);assert.equal(g.heat>0,deal)
  }
  let count=0,doors=0
- const {block}=await import('./src/world.mjs')
+ const {block,paved,water}=await import('./src/world.mjs')
  for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
  let t=town(i,j)
  for(let dx=-t.size;dx<t.size;dx++)for(let dz=-t.size;dz<t.size;dz++){
  let b=block(i*80+dx,j*80+dz);count++
  for(let lot of b.lots){assert(!solid(lot.door));doors++}
  }}
+ for(let i=-10;i<=10;i++){
+ const center=town(i,i)
+ for(let n=-52480;n<=52480;n+=8){
+ for(let q of [{x:center.x+3,z:n},{x:n,z:center.z+3}])assert(!water(q)&&paved(q)&&!solid(q,1.3))
+ }
+ }
  console.log('Procedural map',count,'blocks',doors,'unobstructed entrance points')
  console.log('World, doors, theft, traffic, garage, missions, jumps and travel OK')
 })().catch(err=>{console.error(err);process.exitCode=1})

@@ -58,7 +58,7 @@ jobs:
   android-smoke:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -70,8 +70,8 @@ jobs:
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd -n Horizon -k 'system-images;android-35;google_apis;x86_64'
+          sdkmanager 'system-images;android-34;google_apis;x86_64'
+          echo no | avdmanager create avd -n Horizon -k 'system-images;android-34;google_apis;x86_64'
       - name: Exercise APK on Android
         run: bash SolCity/android-smoke.sh
       - uses: actions/upload-artifact@v4
