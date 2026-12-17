@@ -3,7 +3,7 @@
 set -euo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 export ANDROID_SERIAL=emulator-5554
-"$ANDROID_HOME/emulator/emulator" -avd Horizon -port 5554 -accel on -no-boot-anim -no-snapshot -no-window -no-audio -no-metrics -gpu swiftshader_indirect -feature -Vulkan -cores 2 -memory 3072 > emulator.log 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd Horizon -port 5554 -accel on -no-boot-anim -no-snapshot -no-window -no-audio -no-metrics -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 > emulator.log 2>&1 &
 emu=$!
 cleanup(){
   timeout 8 adb logcat -d -s AndroidRuntime:E chromium:E | tail -40 || true
