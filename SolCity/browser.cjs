@@ -1,0 +1,27 @@
+const {chromium}=require('playwright-core')
+const {pathToFileURL}=require('url')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ try{
+ const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true})
+ p.setDefaultTimeout(12000)
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+ await p.goto(pathToFileURL(__dirname+'/app/src/main/assets/index.html').href)
+ await p.screenshot({path:'menu.png'})
+ await p.tap('#model')
+ await p.tap('#start')
+ await p.waitForFunction(()=>document.querySelector('#speed').innerText.length>0)
+ await p.screenshot({path:'drive.png'})
+ await p.tap('#use')
+ await p.waitForFunction(()=>document.querySelector('#use').innerText==='Сесть')
+ await p.tap('#use')
+ await p.tap('#pause')
+ await p.tap('#weather')
+ for(let n=0;n<3;n++)await p.tap('#light')
+ await p.tap('#model')
+ await p.tap('#start')
+ await p.screenshot({path:'night.png'})
+ if(errors.length||await p.evaluate(()=>gl.getError()))throw Error('Browser errors: '+errors.join(','))
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,16 +1,35 @@
-const fs=require('fs'),vm=require('vm'),html=fs.readFileSync('app/src/main/assets/index.html','utf8')
-let id=0,commands=[]
-const stub=new Proxy({canvas:{},getShaderParameter:()=>1,getProgramParameter:()=>1,createLinearGradient:()=>stub,getUniformLocation:(_,n)=>n,bufferData:(_,d)=>id++}, {get:(o,k)=>k in o?o[k]:(...args)=>{if(['uniform3f','uniform4f','uniform1f','uniform3fv','shaderSource','addColorStop','arc'].includes(k))commands.push([k,...args])}})
-let elem={getContext:()=>stub,dataset:{},classList:stub}
-let env={document:{getElementById:()=>elem,querySelector:()=>elem,querySelectorAll:()=>[]},innerWidth:844,innerHeight:390,devicePixelRatio:1,requestAnimationFrame:()=>{},performance,console,onblur:null,onresize:null,onkeydown:null,onkeyup:null}
+const fs=require('fs'),vm=require('vm'),html=fs.readFileSync(__dirname+'/app/src/main/assets/index.html','utf8')
+let buffers=0
+const stub=new Proxy({canvas:{},getShaderParameter:()=>1,getProgramParameter:()=>1,createLinearGradient:()=>stub,getUniformLocation:(_,n)=>n,bufferData:(_,d)=>{
+ if(!d.every(Number.isFinite)||d.length%21)throw Error('bad triangles')
+ buffers++
+}}, {get:(o,k)=>k in o?o[k]:()=>{}})
+const elements={}
+function get(id){return elements[id]??={getContext:()=>stub,dataset:{},classList:stub}}
+let env={document:{getElementById:get,querySelector:get,querySelectorAll:()=>[]},innerWidth:844,innerHeight:390,devicePixelRatio:1,requestAnimationFrame:()=>{},performance,console,onblur:null,onresize:null,onkeydown:null,onkeyup:null,localStorage:{},assert:require('node:assert/strict')}
 vm.runInNewContext(html.split('<script>')[1].split('</script>')[0]+`
 playing=true;render()
 keys.w=true;for(let i=0;i<240;i++)step(.02)
-console.log(x,z,stage,money,count)
-if(stage!==1)throw Error('delivery')
-v=0;use();if(!foot)throw Error('exit');use();if(foot)throw Error('enter')
-for(let i=1;i<6;i++){[x,z]=route[i];step(.01)}
-if(stage!==0||money!==740)throw Error('reward '+money)
-reset();chase();for(let i=0;i<920;i++){x=-3;z=-140+i*.25;step(.02)}
-console.log(heat,damage)
+assert.equal(stage,1)
+keys={};v=0;use();assert(foot);use();assert(!foot)
+for(let i=0;i<10;i++){
+ reset();assert.equal(model,i);render()
+ keys.w=true;keys[' ']=true;step(.02);assert(v>0&&fuel<100);keys={}
+ $('model').onclick()
+}
+assert.equal(model,0)
+for(let j=0;j<5;j++){
+ reset();assert.equal(mode,j)
+ for(let point of route){[x,z]=point;assert(!blocked(x,z,.4));grace=3;step(.02)}
+ assert.equal(stage,0);assert.equal(finished,j+1);$('mission').onclick()
+}
+assert.equal(mode,5)
+reset();chase();for(let i=0;i<920;i++){x=-3;z=-440+i*.25;grace=2;step(.02)}
+assert(heat<=0);assert.equal(police.length,0)
+for(let X=-475;X<=475;X+=50){x=X;z=X;weather=(weather+1)%3;render()}
+assert(chunks.size<=120)
+assert(blocked(526,0,1))
+$('tune').onclick();assert.equal(tuning,1)
+assert.equal(JSON.parse(localStorage.sol4)[10],1)
+console.log("All driving, mission, streaming and save checks passed")
 `,env)
