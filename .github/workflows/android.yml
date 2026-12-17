@@ -1,0 +1,87 @@
+name: Sol City Horizon
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd SolCity && npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - run: cd SolCity && npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Horizon
+          path: |
+            SolCity/Horizon.html
+            SolCity/app/src/main/assets/sol.js
+            SolCity/app/src/main/assets/three-license.txt
+            SolCity/package-lock.json
+  apk:
+    needs: assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Horizon
+          path: SolCity
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle -p SolCity :app:assembleDebug || bash SolCity/direct-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SolCity
+          path: SolCity/app/build/outputs/apk/debug/app-debug.apk
+  browser:
+    needs: assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Horizon
+          path: SolCity
+      - run: cd SolCity && npm ci --no-audit --ignore-scripts
+      - run: node SolCity/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Views
+          path: '*.png'
+  android-smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SolCity
+          path: build
+      - name: Install Android virtual device
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager 'system-images;android-34;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd --force --name Horizon --path "$ANDROID_AVD_HOME/Horizon.avd" --device pixel_5 -k 'system-images;android-34;google_apis;x86_64'
+          test -f "$ANDROID_AVD_HOME/Horizon.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/Horizon.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/Horizon.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+      - name: Exercise APK on Android
+        run: bash SolCity/android-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AndroidViews
+          path: android-*.png
