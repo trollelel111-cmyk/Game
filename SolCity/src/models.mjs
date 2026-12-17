@@ -61,12 +61,12 @@ export class Batch{
 }
 const ink=0x141b27,sole=0xedece2,red=0xff2036
 // Smooth loft through a sequence of superellipses. Local -Z is forward.
-function loft(rows,exponent=.52){
- let pos=[],uv=[],indices=[],n=32
+function loft(rows,exponent=.52,lowRes=false){
+ let pos=[],uv=[],indices=[],n=lowRes?10:28
  let pow=a=>Math.sign(a)*abs(a)**exponent
  let curve=new T.CatmullRomCurve3(rows.map(([z,w,b,h])=>v(z,w,h)),false,'catmullrom',.36)
  let base=new T.CatmullRomCurve3(rows.map(([z,w,b])=>v(z,b,0)),false,'catmullrom',.36)
- let segments=(rows.length-1)*3
+ let segments=(rows.length-1)*(lowRes?1:3)
  for(let j=0;j<=segments;j++){
  let p=curve.getPoint(j/segments),low=base.getPoint(j/segments).y
  for(let i=0;i<n;i++){
@@ -84,8 +84,10 @@ for(let [i,[name,L,W,H,,,type]] of fleet.entries()){
  let hood=type==='bus'?-.96:type==='van'?-.77:type==='sport'?-.55:-.48
  let trunk=type==='pickup'?.23:high||type==='hatch'?.89:.64
  let cut=type==='roadster'?.2:1,front=high?.09:.27
- geometry('hull'+i,loft([[-1,.66,.29,B*.69],[-.97,.94,.18,B*.84],[-.72,1.03,.15,B*.99],[-.38,1,.14,B*1.07],[.15,.99,.14,B*1.01],[.62,1.045,.16,B*1.1],[.94,.99,.22,B],[1,.77,.3,B*.84]].map(([z,s,l,h])=>[z*d,w*s,l,h]),.43))
- geometry('cab'+i,loft([[hood,.65,B*.81,B*.9],[hood+.08,.89,B*.78,B+(H-B)*.32],[hood+front+.06,.84,B*.81,H*.96],[hood+front+.15,.83,B*.84,H],[(hood+trunk)/2,.83,B*.84,H],[trunk-front*.59,.84,B*.84,H*.96],[trunk,.87,B*.86,B*1.03]].map(([z,s,l,h])=>[z*d,w*s,l,h]),high?.35:.51))
+ for(let lowRes of [false,true]){
+ geometry((lowRes?'simpleHull':'hull')+i,loft([[-1,.66,.29,B*.69],[-.97,.94,.18,B*.84],[-.72,1.03,.15,B*.99],[-.38,1,.14,B*1.07],[.15,.99,.14,B*1.01],[.62,1.045,.16,B*1.1],[.94,.99,.22,B],[1,.77,.3,B*.84]].map(([z,s,l,h])=>[z*d,w*s,l,h]),.43,lowRes))
+ geometry((lowRes?'simpleCab':'cab')+i,loft([[hood,.65,B*.81,B*.9],[hood+.08,.89,B*.78,B+(H-B)*.32],[hood+front+.06,.84,B*.81,H*.96],[hood+front+.15,.83,B*.84,H],[(hood+trunk)/2,.83,B*.84,H],[trunk-front*.59,.84,B*.84,H*.96],[trunk,.87,B*.86,B*1.03]].map(([z,s,l,h])=>[z*d,w*s,l,h]),high?.35:.51,lowRes))
+ }
 }
 export function vehicleMesh(b,c,rich=true,hero=false,time=0){
  let {x,z,a,L,W,H,type,spin}=c,kind=fleet[type][7],k=kind==='police'?0xeff4f6:paints[c.color],w=W/2,d=L/2,pol=kind==='police'
@@ -139,8 +141,8 @@ export function vehicleMesh(b,c,rich=true,hero=false,time=0){
  for(let j of [-1,1])b.soft(j*.41,.94,.34,.54,.56,.25,ink)
  }
  }else{
- b.box(0,B/2+.1,0,W*.96,B-.2,L*.95,k)
- b.box(0,(B+H)/2,high?.03:.17,W*.78,H-B,L*(high?.77:.52),0x293950)
+ b.add('simpleHull'+type,0,0,0,1,1,1,k)
+ b.add('simpleCab'+type,0,0,0,1,1,1,0x293950)
  }
  let cabin=kind==='bus'?.86:kind==='van'?.78:kind==='pickup'?.22:high||kind==='hatch'?.54:.38
  let center=kind==='pickup'?-.13:kind==='bus'?0:kind==='van'?.06:kind==='suv'||kind==='hatch'?.21:.12
@@ -171,8 +173,8 @@ export function vehicleMesh(b,c,rich=true,hero=false,time=0){
  }
  }
  if([0,2,9].includes(type))b.soft(0,B+.25,d*.804,W*.95,.075,.29,ink,'paint')
- b.soft(0,.41,d*1.004,W*.88,.245,.097,0x1d212c)
- b.soft(0,.308,d*.99,W*.9,.078,.115,ink)
+ b.soft(0,.41,d*1.004,W*.78,.18,.11,0x1d212c)
+ b.soft(0,.274,d*.98,W*.81,.095,.15,k,'paint')
  b.soft(0,B*.775,d*1.008,W*.86,.039,.079,0x1c2834)
  b.soft(0,B*.75,d*1.03,.095,.073,.028,0xdfd5c7,'chrome')
  b.box(0,.437,d*1.03,.442,.134,.036,0xe9e5d7)
@@ -189,15 +191,15 @@ export function person(b,n,hero=false,rich=true,t=0){
  b.detail=rich
  let style=n.style||0,k=skins[style],shirt=shirts[style],jeans=style%2?0x27334a:0x243048
  let amt=n.pace??(n.timer>0?0:.74),swing=sin(n.walk)*amt,bob=.037*abs(swing),Y=1.055+bob
- b.group(n.x,(n.y||0)+(n.indoor?.006:level(n))-(n.swim?1.13:0),n.z,n.a)
+ b.group(n.x,(n.y||0)+(n.indoor?.006:level(n))-(n.swim?1.13:0),n.z,n.a,0,sin(n.walk)*.016*amt)
  if(rich&&!n.swim)b.add('plane',0,.023-(n.y||0),.045,.957,1.09,1,0xffffff,'shadow',-PI/2)
  b.ball(0,Y-.075,.013,.412,.357,.33,jeans)
  b.ball(0,Y+.186,0,.493,.633,.31,shirt,'matte',-.073)
- b.ball(0,Y+.146,0,.477,.523,.374,shirt)
+ b.ball(0,Y+.146,0,.459,.523,.36,shirt)
  b.ball(0,Y+.342,-.026,.568,.259,.327,shirt)
  b.add('rod',0,Y+.474,-.021,.151,.22,.151,k)
- b.ball(0,Y+.65,-.04,.321,.416,.344,k)
- b.ball(0,Y+.748,-.017,.343,.279,.362,0x2c2122)
+ b.ball(0,Y+.65,-.04,.323,.407,.344,k)
+ b.ball(0,Y+.748,-.017,.343,.279,.362,style===3?0x5d402c:0x2c2122)
  if(style%3===1)b.ball(0,Y+.61,.113,.371,.48,.24,0x442f2b)
  if(rich){
  b.ball(0,Y+.617,-.207,.065,.09,.069,k)
@@ -222,7 +224,7 @@ export function person(b,n,hero=false,rich=true,t=0){
  let hip=[s*.099,Y-.063,.016]
  b.limb(hip,knee,.194,jeans);b.limb(knee,ankle,.15,jeans)
  if(rich){b.limb(hip,knee,.218,jeans,'ball');b.limb(knee,ankle,.176,jeans,'ball')
- b.ball(s*.119,.112,.033+ankle[2],.161,.163,.144,ink)}
+ b.ball(s*.119,ankle[1],.033+ankle[2],.161,.163,.144,ink)}
  b.ball(...knee,.184,.198,.189,jeans)
  b.ball(ankle[0],ankle[1]-.017,ankle[2]-.064,.174,.165,.316,sole)
  if(rich)b.ball(ankle[0],ankle[1]-.065,ankle[2]-.061,.185,.066,.331,0xe6e1d4)
@@ -234,7 +236,29 @@ export function person(b,n,hero=false,rich=true,t=0){
  b.limb(elbow,hand,.119,k);b.ball(...hand,.117,.154,.124,k)
  if(phone)b.soft(.177,Y+.644,-.07,.028,.183,.09,ink)
  }}
+function dog(b,n,t){
+ let cat=n.kind==='cat',coat=cat?0x92664a:0xbf853e,paw=cat?0x342e32:0xf2dab0,scale=cat?.69:1
+ let X=n.x,Z=n.z
+ b.group(X,level(n),Z,n.a)
+ let phase=t*(n.fly?21:6)+n.seed*6
+ b.ball(0,.39*scale,0,.32*scale,.37*scale,.77*scale,coat)
+ b.ball(0,.56*scale,-.314*scale,.31*scale,.39*scale,.32*scale,coat)
+ b.ball(0,.67*scale,-.392*scale,.36*scale,.344*scale,.348*scale,coat)
+ b.ball(0,.626*scale,-.541*scale,.213*scale,.146*scale,.193*scale,paw)
+ b.ball(0,.65*scale,-.633*scale,.089*scale,.069*scale,.048*scale,ink)
+ b.add('rod',0,.505*scale,-.324*scale,.326*scale,.061*scale,.348*scale,0xd64639)
+ for(let s of [-1,1]){
+ b.add('cone',s*.131*scale,.815*scale,-.339*scale,.14*scale,.201*scale,.121*scale,coat,'matte',0,0,-s*.33)
+ b.ball(s*.082*scale,.705*scale,-.538*scale,.044*scale,.043*scale,.044*scale,ink)
+ for(let j of [-1,1]){
+ let a=[s*.092*scale,.335*scale,j*.236*scale],f=[a[0],.065*scale,(j*.236+sin(phase)*j*s*.075)*scale]
+ b.limb(a,f,.092*scale,coat);b.ball(...f,.098*scale,.124*scale,.148*scale,paw)
+ }}
+ b.limb([0,.42*scale,.3*scale],[sin(phase)*.081,.663*scale,.608*scale],.068*scale,coat)
+}
+
 export function animal(b,n,t){
+ if(n.kind==='dog'||n.kind==='cat')return dog(b,n,t)
  let bird=n.kind==='bird',f=n.fly>0
  b.detail=true;b.group(n.x,level(n)+(bird&&f?sin(n.fly*1.96)*2:0),n.z,n.a)
  if(bird){

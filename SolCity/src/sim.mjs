@@ -1,3 +1,4 @@
+import {objective,storyTick} from './story.mjs'
 import {sin,cos,hypot,abs,min,max,round,floor,PI,atan2,clamp,wrap,dist,at,bearing,hash,street,town,region,local,solid,cityAt,paved,light,fleet,vehicle,obstruct,insideCar,ramps,service,gems,nearbyFeature,nearest,venues,lake,water} from './world.mjs'
 const approach=(x,y,n)=>x+clamp(y-x,-n,n)
 const routes=[
@@ -15,7 +16,7 @@ const pos=(p,q)=>{p.x=q.x;p.z=q.z}
 function avoid(p,others,d){return !others.some(c=>c!==p&&dist(p,c)<d)}
 export class Game{
  constructor(old={}){
- this.s={money:0,inventory:{food:1,kit:0,coffee:0},owned:[],gems:[],paint:{},tune:{},best:{},finished:0,jump:0,days:0,cities:[],health:100,energy:100,hour:17.65,weather:0,quality:1,sound:true,outfit:0,mode:0,stage:0,city:[0,0],...old}
+ this.s={story:false,chapter:0,deal:false,money:0,inventory:{food:1,kit:0,coffee:0},owned:[],gems:[],paint:{},tune:{},best:{},finished:0,jump:0,days:0,cities:[],health:100,energy:100,hour:17.65,weather:0,quality:1,sound:true,outfit:0,mode:0,stage:0,city:[0,0],...old}
  this.p={x:9.75,z:29,a:0,pace:0,walk:0,y:0,vy:0}
  this.s.hour=Number(this.s.hour)||17.65
  this.time=0;this.notice='';this.until=0;this.heat=0;this.heatTime=0;this.reports=[]
@@ -23,16 +24,17 @@ export class Game{
  this.cars=[];this.ai=[];this.npc=[];this.fauna=[];this.cool=0;this.rescue=0;this.call=0;this.scare=0;this.refresh=0;this.distance=0
  this.officers=[];this.arrive(town(...this.s.city))
  if(!routes[this.s.mode]||routes[this.s.mode][1])this.s.stage=0
- this.startRoute(this.s.mode,this.s.stage)
+ this.startRoute(this.s.mode,this.s.stage,true)
  this.since=0
  }
  get actor(){return this.car||this.p}
- get target(){return this.pin||this.course[this.s.stage]}
+ get target(){return this.pin||objective(this)||this.course[this.s.stage]}
  get city(){return region(this.p)}
  msg(m,seconds=3){this.notice=m;this.until=this.time+seconds}
  save(){this.persist(this.s)}
  pay(n){if(this.s.money<n){this.msg('Нужно ещё $'+(n-this.s.money));return false}this.s.money-=n;return true}
- startRoute(n,k=0){
+ startRoute(n,k=0,keep=false){
+ if(!keep)this.s.story=false
  this.s.mode=n;this.s.stage=k;this.elapsed=0;this.pin=null
  let t=this.city,rx=t.i===10?-1:1,rz=t.j===-10?-1:1
  this.course=routes[n][2].map(([x,z,title])=>({x:t.x+x*rx,z:t.z+z*rz,title}))
@@ -55,12 +57,12 @@ export class Game{
  if(!this.pay(25))return false
  this.arrive(t);Object.assign(this.p,{x:this.boat.x-3.23,z:this.boat.z,a:PI/2});this.cam=PI/2
  this.ai=[];this.cars=[];this.npc=[];this.fauna=[];this.populate()
- this.startRoute(5);this.msg('Причал · подойди к гидроциклу');return true
+ this.startRoute(5,0,true);this.msg('Причал · подойди к гидроциклу');return true
  }
  travel(t){
  if(this.heat||this.reports.length||this.car||this.room||this.sailing){this.msg('Нужно выйти на улицу пешком и снять розыск');return}
  if(!this.pay(60))return
- this.arrive(t);this.startRoute(5);this.s.hour=(this.s.hour+1.5)%24;this.msg('Прибытие · '+t.name)
+ this.arrive(t);this.startRoute(5,0,true);this.s.hour=(this.s.hour+1.5)%24;this.msg('Прибытие · '+t.name)
  }
  populate(first=false){
  let p=this.p,t=this.city,urban=cityAt(p)
@@ -103,7 +105,7 @@ export class Game{
  }
  for(let i=0;i<20&&this.fauna.length<15;i++){
  let q=at(p,i*2.39,8+hash(i,floor(this.time))*53)
- if(!solid(q))this.fauna.push({...q,a:i,kind:i%4?'bird':'mouse',fly:0,seed:hash(i,8)})
+ if(!solid(q))this.fauna.push({...q,a:i,kind:['bird','bird','dog','mouse','cat'][i%5],fly:0,seed:hash(i,8)})
  }
  }
  alert(level){
@@ -334,7 +336,7 @@ export class Game{
  let accel=(c.power+power*1.1)*(c.boost?1.57:1)*k.gas*(1-.57*min(1,v/vmax))
  if(!c.air){
  if(!brake&&c.hp>0)c.v+=dt*accel*grip
- c.v=approach(c.v,0,dt*((brake?16*grip:k.drift?9:!k.gas?1.6:.16)+.0018*v*v))
+ c.v=approach(c.v,0,dt*((brake?16*grip:k.drift?9:!k.gas||!c.hp?1.6:.16)+.0018*v*v))
  if(c.v>vmax)c.v=approach(c.v,vmax,dt*8)
  c.v=max(-10,c.v)
  }
@@ -377,7 +379,7 @@ export class Game{
  }
  recover(text){
  this.heat=this.rescue=0;this.reports=[];this.s.money=max(0,this.s.money-90);this.s.health=this.s.energy=100
- this.arrive(this.room?region(this.out):this.city);this.startRoute(5);this.msg(text+' · возвращение на площадь')
+ this.arrive(this.room?region(this.out):this.city);this.startRoute(5,0,true);this.msg(text+' · возвращение на площадь')
  }
  step(dt,k){
  this.time+=dt;this.cool-=dt;this.refresh-=dt;this.since+=dt
@@ -389,7 +391,7 @@ export class Game{
  this.reports=this.reports.filter(r=>r.due>this.time)
  if(this.room){
  this.walk(dt,k)
- if(this.heat&&this.time%1<dt)this.heatTime-=1
+ if(this.heat)this.heatTime-=dt
  if(this.heatTime<0)this.heat=0
  return
  }
@@ -412,6 +414,7 @@ export class Game{
  for(let q of this.gems)if(dist(this.p,q)<3.6&&!this.s.gems.includes(q.id)){
  this.s.gems.push(q.id);this.s.money+=100;this.msg('Кристалл · +$100');this.fx('reward');this.save()
  }
+ storyTick(this)
  let mode=this.s.mode,stage=this.s.stage,goal=this.course[stage],limit=routes[mode][1]
  if(!goal)return
  if(stage>0)this.elapsed+=dt

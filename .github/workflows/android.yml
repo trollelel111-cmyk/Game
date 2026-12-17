@@ -55,3 +55,27 @@ jobs:
         with:
           name: Views
           path: '*.png'
+  android-smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SolCity
+          path: build
+      - name: Install Android virtual device
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd -n Horizon -k 'system-images;android-35;google_apis;x86_64'
+      - name: Exercise APK on Android
+        run: bash SolCity/android-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AndroidViews
+          path: android-*.png

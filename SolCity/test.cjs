@@ -61,5 +61,32 @@ const assert=require('node:assert/strict')
  Object.assign(g.p,b.door);g.populate();g.use();assert(g.room)
  tick(15,{turn:0,gas:1});assert.equal(g.use(),'shop');g.exitRoom();assert(dist(g.p,b.door)<.01)
  }
+ const {startStory,advance,objective}=await import('./src/story.mjs')
+ for(let deal of [true,false]){
+ g=new Game();startStory(g)
+ assert.equal(g.s.chapter,0)
+ let enter=()=>{
+ let q=objective(g);Object.assign(g.p,{x:q.x,z:q.z});g.populate();g.use();assert.equal(g.room?.id,q.id)
+ tick(12,{gas:1,turn:0});assert.equal(g.use(),'shop');advance(g);g.exitRoom()
+ }
+ enter();assert.equal(g.s.money,120)
+ assert(g.waterTrip());tick(2);assert.equal(g.s.chapter,2)
+ g.use();assert(g.sailing)
+ tick(220,{gas:1,turn:0});assert.equal(g.s.chapter,3)
+ for(let i=0;i<4;i++){let q=objective(g);Object.assign(g.boat,{x:q.x,z:q.z,v:0});tick(2);if(g.s.chapter===4)break}
+ assert.equal(g.s.chapter,4);let d=objective(g);Object.assign(g.boat,{x:d.x+2,z:d.z,v:0});tick(2);g.use();assert(!g.sailing)
+ g.s.deal=deal;advance(g);g.arrive(town(0,0));enter();assert.equal(g.s.chapter,6)
+ for(let i=0;i<2;i++){let q=objective(g);g.car=vehicle(q,0,1,1,'rent');g.ai=[];g.npc=[];g.cars=[];tick(1)}
+ assert.equal(g.s.chapter,8);assert.equal(g.s.owned.includes(3),!deal);assert.equal(g.heat>0,deal)
+ }
+ let count=0,doors=0
+ const {block}=await import('./src/world.mjs')
+ for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
+ let t=town(i,j)
+ for(let dx=-t.size;dx<t.size;dx++)for(let dz=-t.size;dz<t.size;dz++){
+ let b=block(i*80+dx,j*80+dz);count++
+ for(let lot of b.lots){assert(!solid(lot.door));doors++}
+ }}
+ console.log('Procedural map',count,'blocks',doors,'unobstructed entrance points')
  console.log('World, doors, theft, traffic, garage, missions, jumps and travel OK')
 })().catch(err=>{console.error(err);process.exitCode=1})

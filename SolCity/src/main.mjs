@@ -1,3 +1,4 @@
+import {message,objective,startStory,advance} from './story.mjs'
 import {Game,routes} from './sim.mjs'
 import {Renderer} from './render.mjs'
 import {sin,cos,hypot,abs,min,max,round,floor,PI,clamp,wrap,at,bearing,dist,nearest,street,town,region,fleet,venues,styles,local,hash,lake} from './world.mjs'
@@ -31,6 +32,9 @@ function mix(){
  motor.frequency.value=43+abs(g.sailing?g.boat.v:g.car?.v||0)*3
  const tick=floor(g.time*4)
  if(tick!==lastBeat){lastBeat=tick
+ if(!g.car&&!g.sailing&&g.p.pace>.3&&tick%2===0)sound(g.p.swim?180:82,.078,.032,'triangle')
+ if(!g.room&&tick%41===11&&g.fauna.some(n=>n.kind==='bird'&&dist(n,g.p)<12))sound(1470,.18,.008)
+ if(g.car&&g.car.braking&&abs(g.car.v)>14)sound(226,.092,.012,'sawtooth')
  if(radio){
  let notes=[110,165,220,329.63,246.94,196,164.81,146.83]
  if(tick%2===0)sound(notes[(tick/2+radioBase)%8],.53,.042,'triangle')
@@ -50,9 +54,15 @@ function showMenu(){
  phase='menu';$('intro').hidden=$('hud').hidden=true;$('cover').hidden=false
  $('location').textContent=(g.room?region(g.out):g.city).name.toUpperCase()+'　 /　 '+clock()+'　 •　 03'
  if(old.city||s.finished>0||g.time>0){$('lead').textContent='Заказов выполнено '+s.finished+'　·　Посещено регионов '+s.cities.length+'　·　$'+s.money;$('start').textContent='Продолжить　 →'}
+ $('story').hidden=s.chapter===8
+ $('story').textContent=s.chapter?'Продолжить сюжет':'Сюжет　›'
  view.render(true)
 }
 $('skip').onclick=showMenu
+$('story').onclick=()=>{
+ if(g.room)g.exitRoom()
+ startStory(g);$('start').click()
+}
 $('start').onclick=()=>{
  audio();sound(430);phase='game';$('cover').hidden=true;$('hud').hidden=false;clear();g.save();paint()
  if(navigator.maxTouchPoints&&!navigator.userAgent.includes('; wv)')&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})
@@ -97,6 +107,7 @@ function open(id){
  function purchase(cost,fn){if(!g.pay(cost)){hint(g.notice);return}fn();g.save();open(id)}
  const free=()=>!g.room&&!g.car&&!g.heat&&!g.reports.length
  if(id==='phone'){
+ if(s.story)row('Чужая плёнка · '+(s.chapter+1)+'/8','Читать',()=>open('messages'))
  text((g.room?region(g.out):g.city).name+'　·　'+(g.heat?'Розыск '+g.heat+'★':'Сеть 5G')+'　·　'+['Ясно','Ливень','Туман'][s.weather])
  apps([['map','◎'],['jobs','✉'],['inventory','▣'],['garage','◆'],['contacts','☎'],['travel','↗'],['places','⌂'],['radio','♫'],['messages','◌'],['cash','$'],['record','★'],['settings','⚙']])
  }else if(id==='pause'){
@@ -127,16 +138,24 @@ function open(id){
  if(s[prop]>=99)return hint('Шкала уже заполнена')
  s.inventory[key]--;s[prop]=min(100,s[prop]+amount);open(id)
  })}
+ if(s.inventory.film)text('Вещи по делу · конверт Миры'+(s.inventory.tape?', кассета Рэя':''))
  text('Кристаллы '+s.gems.length+'　·　Ключи '+s.owned.length)
  }else if(id==='jobs'){
  if(g.room||g.sailing)return text('Для старта выйди на улицу.')
- text('Выбор нового заказа заменит текущий. Первые две точки «Ночной смены» доступны пешком.')
+ text('Выбор заказа заменит маршрут. Прогресс сюжета сохранится.')
+ if(s.chapter<8)row('Чужая плёнка · сюжет','Глава '+(s.chapter+1),()=>{startStory(g);close()})
  const a=group('grid')
  routes.forEach(([name,time],i)=>row(name,time?time+' с':i===5?'Без цели':['Заказ','Заказ','Заказ','Такси','Фургон','—','Пешком'][i],()=>{g.startRoute(i);finish(name)},a,i===s.mode))
  if(g.course.length)text('Этап '+(s.stage+1)+' из '+g.course.length+' · '+g.course[s.stage].title)
  }else if(id==='shop'){
  let k=g.room.kind
  text(venues[k]+' · Добро пожаловать!')
+ if(s.story&&[0,5].includes(s.chapter)&&objective(g)?.id===g.room.id){
+ text(message(s))
+ row(s.chapter?'Отдать плёнку':'Взять конверт Миры',s.chapter?'Завершить сделку':'+$120',()=>{
+ advance(g);g.exitRoom();close()
+ })
+ }
  if([0,3].includes(k)){
  row('Сэндвич','$12',()=>purchase(12,()=>s.inventory.food++))
  row('Кофе','$8',()=>purchase(8,()=>s.inventory.coffee++))
@@ -205,6 +224,19 @@ function open(id){
  row('Диспетчер','Заказы',()=>open('jobs'))
  row('Прокат','Транспорт',()=>open('garage'))
  }else if(id==='messages'){
+ text(message(s))
+ if(s.chapter<8&&!s.story&&!g.room)row('Чужая плёнка','Начать главу',()=>{startStory(g);close()})
+ if(s.story&&s.chapter===4){
+ if(g.sailing||g.room||dist(g.p,objective(g))>14)text('Сначала вернись к дамбе и покинь гидроцикл.')
+ else for(let deal of [false,true])row(deal?'Продать застройщику':'Передать в редакцию',deal?'$700':'$250',()=>{s.deal=deal;advance(g);close()})
+ }
+ if(s.story&&s.chapter>0&&s.chapter<5)row('Автовокзал','К озеру',()=>open('travel'))
+ if(s.story&&s.chapter===5&&!g.room&&!g.car&&!g.sailing&&!g.heat&&g.s.origin){
+ row('Вернуться в город','Автобус · $25',()=>{
+ if(!g.pay(25))return hint(g.notice)
+ g.arrive(town(...s.origin));close()
+ })
+ }
  text('Мира · «Для первой работы машина не нужна. Пройди четыре метки, получишь $550 плюс чаевые. Если срежешь через двор, ищи выход между домами».')
  text('Рэй · «В гонке надо тормозить до поворота. На мокрой дороге теряешь сцепление. Для рывка жми газ вместе с нитро».')
  text('Патруль · «Держитесь подальше от преследователей. Звёзды пропадают постепенно. Не оставайтесь рядом с патрулём дольше четырёх секунд».')

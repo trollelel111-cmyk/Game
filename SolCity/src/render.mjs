@@ -214,7 +214,7 @@ function nature(b,lakePoint,t){
  b.soft(0,.61,0,2.52,.62,5.3,0x214158,'glass')
  b.box(0,.98,0,2.62,.12,5.41,white)
  b.add('rod',0,5.25,.25,.115,9,.115,ink)
- b.add('cone',0,5.1,-1.47,.172,7.88,3.79,n%2?0xf9eee5:0xff9f58,'matte',.25)
+ b.add('cone',0,5.1,-1.47,.74,7.88,3.79,n%2?0xf9eee5:0xff9f58,'matte',.25)
  }}
  b.group(x,0,z)
  for(let s of [-1,1])for(let j=-5;j<=5;j++){
@@ -234,6 +234,8 @@ function marina(b,g){
  b.limb([-.52,1.12,-.49],[.52,1.12,-.49],.078,ink)
  if(hero){
  b.ball(0,1.13,0,.51,.84,.39,0x168581,'matte',-.28)
+ b.soft(0,1.08,.17,.367,.473,.18,ink)
+ b.box(0,1.132,.269,.298,.061,.035,0xf6a736)
  b.ball(0,1.66,-.16,.33,.41,.35,0xc58b66)
  b.ball(0,1.81,-.15,.38,.225,.39,ink)
  for(let s of [-1,1]){
@@ -261,6 +263,17 @@ function room(b,k){
  b.box(0,1.47,4.7,2.35,2.96,.14,0x774832)
  b.box(0,.52,-2.91,6,1.04,.92,0x754836)
  b.box(0,1.08,-2.91,6.1,.12,1.05,white)
+ for(let i=0;i<4;i++){
+ let X=-1.87+i*.24
+ b.add('rod',X,1.294,-2.91,.158,.303,.158,i%2?theme[k]:white)
+ b.add('rod',X,1.461,-2.91,.174,.046,.174,ink)
+ }
+ for(let s of [-1,1]){
+ b.add('cone',s*3.86,.42,-3.95,.76,.82,.76,0xb67048,'matte',PI)
+ for(let n=0;n<9;n++)b.ball(s*3.86+sin(n*2)*.21,1.24,-3.95+cos(n*2)*.21,.17,1.41,.18,0x387652,'matte',cos(n*2)*.54,0,-sin(n*2)*.54)
+ }
+ b.box(0,.011,1.71,3.8,.019,1.4,theme[k])
+ b.box(0,.021,1.71,3.63,.011,1.27,0xd0b897)
  b.box(1.5,1.41,-2.88,.84,.54,.12,ink)
  b.add('plane',0,2.64,-4.73,3.6,.68,1,0xffffff,'sign'+k)
  if(k===6||k===2){b.soft(0,.35,-.84,2.16,.73,2.28,white);b.soft(0,.75,-.53,2.21,.23,1.52,0x456789)}
@@ -334,7 +347,7 @@ export class Renderer{
  if(m.wheel)this.wheels.push(m)
  if(near){
  for(let s of [-1,1]){
- this.lamps.push({x:x+26*s,z:z-11});tree(b,x+21*s,z+1,T.style,m.id+s,true);tree(b,x-5,z+21*s,T.style,m.id+s*4,true)
+ this.lamps.push({x:x+26*s,z:z-11});tree(b,x+21*s,m.wheel?z+8:z+1,T.style,m.id+s,true);tree(b,x-5,z+21*s,T.style,m.id+s*4,true)
  b.add('rod',x+22*s,3,z-11,.151,6,.151,ink)
  b.limb([x+22*s,5.92,z-11],[x+26*s,6.51,z-11],.13,ink)
  b.box(x+26*s,6.43,z-11,1.4,.13,.45,0xffefb2,'flat')
@@ -350,6 +363,15 @@ export class Renderer{
  b.box(0,3.64,0,.54,1.46,.46,ink);this.lights.push({...u,X,Z,a,axis:j%2})
  }
  b.group()
+ }
+ if(m.park&&near){
+ b.box(x,.157,z,39,.019,2.4,0xd1ad85)
+ b.box(x,.159,z,2.4,.021,39,0xd1ad85)
+ for(let n=0;n<11;n++){
+ let X=x+16*sin(n*6.28/11),Z=z+16*cos(n*6.28/11)
+ b.add('rock',X,.59,Z,2.4,1.1,1.73,0x397047)
+ for(let j=0;j<5;j++)b.add('oval',X+cos(j*2.4)*.68,1.08,Z+sin(j*2.4)*.52,.245,.18,.22,j%2?0xff8355:0xffdd9b)
+ }
  }
  if(m.park)for(let i=0;i<8;i++)tree(b,x+17*sin(i*2.4),z+17*cos(i*2.4),T.style,m.id+i,near)
  }else{
@@ -388,7 +410,7 @@ export class Renderer{
  this.floor.position.x=p.x;this.floor.position.z=p.z
  let B=this.moving;B.begin()
  if(g.room){
- person(B,{x:.61,z:-3.86,a:PI,walk:0,pace:0,style:g.room.kind},false,true,t)
+ person(B,{x:.61,z:-3.86,a:PI,walk:0,pace:0,style:g.room.kind,indoor:true},false,true,t)
  }else{
  let lk=lake(g.city)
  if(dist(p,lk)<632){nature(B,lk,t);marina(B,g)}
@@ -425,7 +447,8 @@ export class Renderer{
  }
  if(g.target&&dist(g.target,p)<165){
  let q=g.target;B.group(q.x,1.9+sin(t*3)*.28,q.z,t)
- B.add('cone',0,.41,0,1.25,1.5,1.25,0xffc33e,'flat',PI)
+ B.add('cone',0,.41,0,.83,1.14,.83,0xffc33e,'flat',PI)
+ if(g.s.story&&[2,3].includes(g.s.chapter))B.add('ring',0,.72,0,6.8,6.8,1.6,0xffcf46,'flat',0,-t+PI/2)
  }
  if(wet===1){
  B.group(p.x,0,p.z)
@@ -445,10 +468,12 @@ export class Renderer{
  if(!g.room)for(let f=.3;f<back;f+=.37)if(solid(at(p,a,-f),.2)){back=max(.25,f-.31);break}
  let eye=at(p,a,-back)
  if(g.room){eye.x=clamp(eye.x,-4.54,4.54);eye.z=clamp(eye.z,-4.54,4.54)}
- if(menu&&!g.room){eye.x-=1.16*cos(a);eye.z-=1.16*sin(a)}
+ 
  cam.position.set(eye.x,height,eye.z)
  cam.rotation.set(-tilt,-a,c&&c.boost?.012*sin(t*9):0,'YXZ')
- cam.fov=c&&c.boost?71:menu?54:62;cam.updateProjectionMatrix()
+ cam.fov=c&&c.boost?71:menu?54:62;cam.clearViewOffset()
+ if(menu&&innerWidth>innerHeight)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.17,0,innerWidth,innerHeight)
+ cam.updateProjectionMatrix()
  this.sky.position.copy(cam.position)
  this.lamp.intensity=c?night*158:0
  if(c){
