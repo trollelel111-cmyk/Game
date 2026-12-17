@@ -28,6 +28,14 @@ reset();chase();for(let i=0;i<920;i++){x=-3;z=-440+i*.25;grace=2;step(.02)}
 assert(heat<=0);assert.equal(police.length,0)
 for(let X=-475;X<=475;X+=50){x=X;z=X;weather=(weather+1)%3;render()}
 assert(chunks.size<=120)
+reset();x=-3;z=-294;v=32;keys={w:true}
+let peak=0
+for(let i=0;i<100;i++){grace=3;step(.02);peak=Math.max(peak,air)}
+assert(peak>2);assert.equal(air,0);assert(jumpRecord>10)
+keys={};[x,z]=services[0];damage=45;fuel=12;v=0;step(.01)
+assert.equal(damage,0);assert.equal(fuel,100)
+for(const [u,w] of ramps.concat(services,gems))assert(!blocked(u,w,.4))
+reset()
 assert(blocked(526,0,1))
 $('tune').onclick();assert.equal(tuning,1)
 assert.equal(JSON.parse(localStorage.sol4)[10],1)
