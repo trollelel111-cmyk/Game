@@ -1,6 +1,6 @@
 import {Game,routes} from './sim.mjs'
 import {Renderer} from './render.mjs'
-import {sin,cos,hypot,abs,min,max,round,floor,PI,clamp,wrap,at,bearing,dist,nearest,street,town,region,fleet,venues,styles,local,hash} from './world.mjs'
+import {sin,cos,hypot,abs,min,max,round,floor,PI,clamp,wrap,at,bearing,dist,nearest,street,town,region,fleet,venues,styles,local,hash,lake} from './world.mjs'
 const $=id=>document.getElementById(id)
 let old={}
 try{old=JSON.parse(localStorage.horizon3)||{}}catch{}
@@ -27,8 +27,8 @@ function sound(freq,dur=.17,gain=.06,shape='sine'){
 g.fx=name=>sound(({siren:680,start:83,reward:840,crash:34})[name],.46,.13,'triangle')
 function mix(){
  if(!appSound)return
- amp.gain.value=g.car&&s.sound?.045:0
- motor.frequency.value=43+abs(g.car?.v||0)*3
+ amp.gain.value=(g.car||g.sailing)&&s.sound?.045:0
+ motor.frequency.value=43+abs(g.sailing?g.boat.v:g.car?.v||0)*3
  const tick=floor(g.time*4)
  if(tick!==lastBeat){lastBeat=tick
  if(radio){
@@ -98,10 +98,10 @@ function open(id){
  const free=()=>!g.room&&!g.car&&!g.heat&&!g.reports.length
  if(id==='phone'){
  text((g.room?region(g.out):g.city).name+'　·　'+(g.heat?'Розыск '+g.heat+'★':'Сеть 5G')+'　·　'+['Ясно','Ливень','Туман'][s.weather])
- apps([['map','⌖'],['jobs','✉'],['inventory','▣'],['garage','◆'],['contacts','☎'],['travel','↗'],['places','⌂'],['radio','♫'],['messages','◌'],['cash','$'],['record','★'],['settings','⚙']])
+ apps([['map','◎'],['jobs','✉'],['inventory','▣'],['garage','◆'],['contacts','☎'],['travel','↗'],['places','⌂'],['radio','♫'],['messages','◌'],['cash','$'],['record','★'],['settings','⚙']])
  }else if(id==='pause'){
  row('Вернуться в игру','▶',close)
- apps([['phone','▣'],['settings','⚙'],['help','?'],['map','⌖']])
+ apps([['phone','▣'],['settings','⚙'],['help','?'],['map','◎']])
  row('Сохранить и выйти в меню','',()=>{g.save();close();showMenu()})
  row('Вернуться на площадь','до $90',()=>{g.recover('Эвакуация');finish()})
  }else if(id==='help'){
@@ -129,7 +129,7 @@ function open(id){
  })}
  text('Кристаллы '+s.gems.length+'　·　Ключи '+s.owned.length)
  }else if(id==='jobs'){
- if(g.room)return text('Для старта выйди на улицу.')
+ if(g.room||g.sailing)return text('Для старта выйди на улицу.')
  text('Выбор нового заказа заменит текущий. Первые две точки «Ночной смены» доступны пешком.')
  const a=group('grid')
  routes.forEach(([name,time],i)=>row(name,time?time+' с':i===5?'Без цели':['Заказ','Заказ','Заказ','Такси','Фургон','—','Пешком'][i],()=>{g.startRoute(i);finish(name)},a,i===s.mode))
@@ -171,8 +171,9 @@ function open(id){
  let a=group('grid')
  fleet.forEach(([name,L,W,H,speed,power,price],i)=>{if(i!==10)row(name,s.owned.includes(i)?'Подать':'$'+price,()=>order(i,false),a,s.owned.includes(i))})
  }else if(id==='travel'){
- if(!free())return text('Посадка доступна пешком на улице после снятия розыска.')
+ if(!free()||g.sailing)return text('Посадка доступна пешком на улице после снятия розыска.')
  text('Билет $60. Поездка занимает час с половиной и отменяет заказ. Можно добраться самостоятельно по трассе.')
+ row('На озеро · гидроцикл','$25',()=>{if(g.waterTrip())finish('Подойди к гидроциклу');else hint('Нужно $25')})
  let t=g.city,a=group('grid')
  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
  let n=town(t.i+i,t.j+j)
@@ -196,6 +197,7 @@ function open(id){
  if(g.room)return text('Сначала выйди на улицу.')
  let a=group('grid')
  venues.forEach((v,k)=>row(v,'›',()=>goPlace(k),a))
+ row('Гидроцикл у озера','›',()=>{g.pin={...g.boat,title:'Причал'};close()})
  row('Ближайшая машина','›',()=>{let c=nearest(g.p,g.cars);if(!c)return hint('На улице нет машин');g.pin={...c,title:fleet[c.type][0]};close()})
  }else if(id==='contacts'){
  row('Эвакуатор','до $90',()=>{g.recover('Эвакуация');finish('Возвращение на площадь')})
@@ -243,6 +245,10 @@ function radar(canvas,r,big=false){
  if(urban||z+32===T.z)ctx.fillRect(x-32,z+24,64,8)
  if(r<320)for(let l of b.lots){ctx.fillStyle='#1b2839';ctx.fillRect(l.x-l.w,l.z-l.d,l.w*2,l.d*2);if(big)dot(l.door,3,'#c2ffdd')}
  }
+ let lakeCenter=lake(g.city)
+ ctx.fillStyle='#187692'
+ for(let i of [-1,1])ctx.fillRect(lakeCenter.x+(i===1?10:-346),lakeCenter.z-106,336,212)
+ dot(g.boat,6,'#42d7ff')
  for(let q of g.cars)dot(q,q===g.last?7:3.1,q===g.last?'#82ffb9':'#f1ffff')
  for(let q of g.ai)if(q.type===10)dot(q,5,q.chase?'#ff3e47':'#79a8ff')
  for(let q of g.ramps)dot(q,4.6,'#ed774d')
@@ -265,12 +271,12 @@ function radar(canvas,r,big=false){
  ctx.restore()
 }
 function paint(){
- let c=g.car,p=g.p,t=g.target
+ let c=g.car||g.sailing&&g.boat,p=g.p,t=g.target
  $('ctrl').classList.toggle('foot',!c)
  for(let id of ['drift','gas','reverse'])$(id).hidden=!c
  $('jump').hidden=!!c;$('boost').textContent=c?'Нитро':'Бег'
  $('action').textContent=g.context().label
- $('speed').innerHTML=c?round(abs(c.v)*3.6)+' <span style="font-size:11px">КМ/Ч</span><small>'+fleet[c.type][0]+'　·　'+round(c.hp)+'%　⚡'+floor(c.nitro)+'</small>':''
+ $('speed').innerHTML=g.sailing?round(abs(c.v)*3.6)+'<small>ГИДРОЦИКЛ</small>':c?round(abs(c.v)*3.6)+' <span style="font-size:11px">КМ/Ч</span><small>'+fleet[c.type][0]+'　·　'+round(c.hp)+'%　⚡'+floor(c.nitro)+'</small>':''
  $('status').innerHTML='<strong>$'+s.money+'</strong>　'+clock()+'<meter value="'+s.health+'" max="100"></meter><meter value="'+s.energy+'" max="100"></meter><div id="stars">'+('★'.repeat(g.heat))+'</div>'
  let ang=t?bearing(p,t)-g.cam-g.orbit:0,arrow='↑↗→↘↓↙←↖'[(round(ang*4/PI)+8)%8],d=t?round(dist(p,t)):0
  let time=routes[s.mode][1]
@@ -281,7 +287,7 @@ function paint(){
 }
 function input(){
  const down=code=>keys[code]||[...hold.values()].includes(code)
- return {gas:clamp((down('KeyW')||down('go')?1:0)-(down('KeyS')||down('reverse')?1:0)-(g.car?0:joy.y),-1,1),
+ return {gas:clamp((down('KeyW')||down('go')?1:0)-(down('KeyS')||down('reverse')?1:0)-(g.car||g.sailing?0:joy.y),-1,1),
  turn:clamp(joy.x+(down('KeyD')?1:0)-(down('KeyA')?1:0),-1,1),
  boost:down('boost')||down('ShiftLeft')||down('ShiftRight'),jump:down('jump')||down('Space'),drift:down('drift')||down('Space'),brake:down('KeyB')}
 }
@@ -307,7 +313,7 @@ $('hud').onpointerdown=e=>{
 $('hud').onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
  let dx=(e.clientX-drag.x)*.006
- if(g.car)g.orbit=wrap(g.orbit-dx);else g.cam=wrap(g.cam-dx)
+ if(g.car||g.sailing)g.orbit=wrap(g.orbit-dx);else g.cam=wrap(g.cam-dx)
  g.pitch=clamp(g.pitch-(e.clientY-drag.y)*.003,-.31,.49)
  drag.x=e.clientX;drag.y=e.clientY;release=g.time+1.6
 }
@@ -341,7 +347,7 @@ function frame(now){
  let k=input()
  while(dt>0){
  let step=min(.025,dt)
- if(g.car&&!drag&&release<g.time)g.orbit*=Math.exp(-step*5)
+ if((g.car||g.sailing)&&!drag&&release<g.time)g.orbit*=Math.exp(-step*5)
  g.step(step,k);dt-=step
  }
  mix();view.render()
@@ -352,3 +358,10 @@ function frame(now){
 $('intro').querySelector('strong').textContent=g.city.name.toUpperCase()
 view.render(true,1)
 $('loader').hidden=true;$('intro').hidden=false;startTime=performance.now();requestAnimationFrame(frame)
+window.solPause=()=>{clear();g.save();if(phase==='game'&&!screenId)open('pause')}
+window.solBack=()=>{
+ if(screenId){if(parent)open(parent);else close();return true}
+ if(phase==='game'){open('pause');return true}
+ if(phase==='intro'){showMenu();return true}
+ return false
+}

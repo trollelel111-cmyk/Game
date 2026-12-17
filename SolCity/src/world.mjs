@@ -115,3 +115,18 @@ export function nearest(p,arr,r=Infinity,test=()=>true){
  for(let q of arr){let d=dist(q,p);if(d<r&&test(q)){best=q;r=d}}
  return best
 }
+
+// A lake crossed by a north-south causeway outside each town.
+export function lake(t){
+ const direction=t.j===10?-1:1
+ return {x:t.x,z:t.z+direction*(t.size+3)*64}
+}
+export function water(p,T=region(p)){
+ const l=lake(T),dx=abs(p.x-l.x),dz=abs(p.z-l.z)
+ return dx>10&&dx<346&&dz<106
+}
+export function level(p){
+ let m=block(floor(p.x/64),floor(p.z/64))
+ let r=max(abs(p.x-m.x),abs(p.z-m.z))
+ return m.urban&&r<24?(m.park&&r<21?.145:.11):.022
+}

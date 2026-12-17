@@ -1,4 +1,4 @@
-import {sin,cos,hypot,abs,min,max,round,floor,PI,atan2,clamp,wrap,dist,at,bearing,hash,street,town,region,local,solid,cityAt,paved,light,fleet,vehicle,obstruct,insideCar,ramps,service,gems,nearbyFeature,nearest,venues} from './world.mjs'
+import {sin,cos,hypot,abs,min,max,round,floor,PI,atan2,clamp,wrap,dist,at,bearing,hash,street,town,region,local,solid,cityAt,paved,light,fleet,vehicle,obstruct,insideCar,ramps,service,gems,nearbyFeature,nearest,venues,lake,water} from './world.mjs'
 const approach=(x,y,n)=>x+clamp(y-x,-n,n)
 const routes=[
  ['Ночная смена',0,[[64,0,'Забери конверт у почты'],[64,-192,'Отвези конверт в деловой центр'],[-128,-192,'Передай код связному'],[-128,0,'Вернись на набережную']]],
@@ -21,7 +21,7 @@ export class Game{
  this.time=0;this.notice='';this.until=0;this.heat=0;this.heatTime=0;this.reports=[]
  this.car=null;this.last=null;this.room=null;this.pin=null;this.tracks=[];this.cam=0;this.orbit=0;this.pitch=0;this.view=0;this.fx=()=>{};this.persist=()=>{}
  this.cars=[];this.ai=[];this.npc=[];this.fauna=[];this.cool=0;this.rescue=0;this.call=0;this.scare=0;this.refresh=0;this.distance=0
- this.arrive(town(...this.s.city))
+ this.officers=[];this.arrive(town(...this.s.city))
  if(!routes[this.s.mode]||routes[this.s.mode][1])this.s.stage=0
  this.startRoute(this.s.mode,this.s.stage)
  this.since=0
@@ -40,14 +40,25 @@ export class Game{
  this.save()
  }
  arrive(t){
- this.room=null;this.car=null;this.last=null;this.cars=[];this.ai=[];this.npc=[];this.fauna=[]
- Object.assign(this.p,{x:t.x+9.75,z:t.z+29,a:0,y:0,vy:0});this.cam=this.orbit=0
+ this.room=null;this.car=null;this.sailing=false;this.spawnBoat(t);this.officers=[];this.last=null;this.cars=[];this.ai=[];this.npc=[];this.fauna=[]
+ Object.assign(this.p,{x:t.x+9.75,z:t.z+29,a:0,y:0,vy:0,swim:false});this.cam=this.orbit=0
  this.s.city=[t.i,t.j]
  if(!this.s.cities.includes(t.id))this.s.cities.push(t.id)
  this.populate(true);this.location=t.id
  }
+ spawnBoat(t){
+ const l=lake(t);this.boat={x:l.x+12,z:l.z,a:PI/2,v:0,turn:0}
+ }
+ waterTrip(){
+ if(this.heat||this.car||this.room||this.reports.length||this.sailing)return false
+ let t=this.city
+ if(!this.pay(25))return false
+ this.arrive(t);Object.assign(this.p,{x:this.boat.x-3.23,z:this.boat.z,a:PI/2});this.cam=PI/2
+ this.ai=[];this.cars=[];this.npc=[];this.fauna=[];this.populate()
+ this.startRoute(5);this.msg('Причал · подойди к гидроциклу');return true
+ }
  travel(t){
- if(this.heat||this.reports.length||this.car||this.room){this.msg('Нужно выйти на улицу пешком и снять розыск');return}
+ if(this.heat||this.reports.length||this.car||this.room||this.sailing){this.msg('Нужно выйти на улицу пешком и снять розыск');return}
  if(!this.pay(60))return
  this.arrive(t);this.startRoute(5);this.s.hour=(this.s.hour+1.5)%24;this.msg('Прибытие · '+t.name)
  }
@@ -107,6 +118,8 @@ export class Game{
  else {this.reports.push({due:this.time+6,level});this.msg('Сработала сигнализация')}
  }
  context(){
+ if(this.sailing)return {key:'dock',label:'Спрыгнуть'}
+ if(!this.room&&!this.car&&dist(this.p,this.boat)<4.4)return {key:'ski',label:'Гидроцикл'}
  if(this.car)return {key:'leave',label:'Выйти'}
  if(this.room){
  if(this.p.z>2.65)return {key:'exit',label:'На улицу'}
@@ -123,6 +136,10 @@ export class Game{
  use(){
  const r=this.context(),p=this.p
  switch(r.key){
+ case 'ski':this.sailing=true;this.p.swim=false;this.p.y=this.p.vy=0;this.p.a=this.cam=this.boat.a;pos(this.p,this.boat);this.orbit=0;return
+ case 'dock':{
+ if(abs(this.boat.v)>3){this.msg('Сбрось скорость');return}
+ this.boat.v=0;this.sailing=false;pos(this.p,at(this.boat,this.boat.a,0,1.66));this.p.swim=water(this.p);return}
  case 'find':{
  let c=nearest(p,this.cars),door=nearest(p,this.lots.map(l=>l.door))
  let q=nearest(p,[c,door].filter(Boolean))
@@ -140,7 +157,7 @@ export class Game{
  let q=[-1,1].map(s=>at(c,c.a,0,s*(c.W/2+.92))).find(n=>!solid(n)&&!this.cars.some(k=>insideCar(n,k,.32)))
  if(!q){this.msg('У двери нет места');return}
  pos(p,q);p.a=c.a;c.v=c.slip=0;c.boost=false;this.cars.push(c);this.car=null;this.orbit=0;break}
- case 'door':this.room=r.b;this.out={...r.b.door};Object.assign(p,{x:0,z:3.74,a:0,y:0,vy:0});this.cam=this.orbit=0;this.msg(venues[r.b.kind]+' · подойди к стойке');break
+ case 'door':this.room=r.b;this.out={...r.b.door};Object.assign(p,{x:0,z:2.79,a:0,y:0,vy:0});this.cam=this.orbit=0;this.msg(venues[r.b.kind]+' · подойди к стойке');break
  case 'exit':this.exitRoom();break
  case 'counter':return 'shop'
  case 'talk':r.npc.state='chat';r.npc.timer=7;r.npc.a=bearing(r.npc,p);this.speaker=r.npc;return 'talk'
@@ -151,13 +168,13 @@ export class Game{
  Object.assign(this.p,this.out,{a:this.room.a,y:0,vy:0});this.cam=this.p.a;this.orbit=0;this.room=null
  }
  order(type,rent=false){
- if(this.room||this.car||this.heat){this.msg('Выйди на улицу пешком без розыска');return false}
+ if(this.room||this.car||this.heat||this.sailing||this.p.swim){this.msg('Выйди на улицу пешком без розыска');return false}
  if(type===10||!fleet[type])return false
  let p=this.p,c
  for(let i=1;i<=9&&!c;i++)for(let j=0;j<12;j++){
  let q=at(p,PI*j/6,4+i*2)
  let v=vehicle(q,p.a,type,this.s.paint[type]??(type===6?2:1),rent?'rent':'mine')
- if(!obstruct(v)&&avoid(q,this.cars.concat(this.ai),7)){c=v;break}
+ if(!water(v)&&!obstruct(v)&&avoid(q,this.cars.concat(this.ai),7)){c=v;break}
  }
  if(!c){this.msg('Нет места для подачи');return false}
  if(rent){if(!this.pay(45))return false}
@@ -182,8 +199,12 @@ export class Game{
  if(chase){
  speed=26+this.heat*2
  if(dist(p,c)<19)close=true
- if(dist(p,c)<6&&abs(this.car?.v||0)<3)this.rescue+=dt
+ if(dist(p,c)<19&&abs(this.car?.v||0)<3&&this.officers.length<this.heat&&!this.officers.some(n=>n.unit===c)){
+ let q=at(c,c.a,0,-1.62)
+ this.officers.push({...q,a:0,state:'pursue',style:3,walk:0,officer:true,unit:c})
  }
+ }
+ if(this.officers.some(n=>n.unit===c)){speed=0;reason='officer'}
  if(intersection){
  let signal=light(X,Z,this.time,axis)
  if(!chase&&(signal==='red'||signal==='amber'&&d>13)&&d>8.3){
@@ -228,10 +249,26 @@ export class Game{
  }
  if(this.heat){
  this.heatTime-=dt*(close?.38:1)
- if(!close)this.rescue=max(0,this.rescue-2*dt)
+ let caught=false
+ this.officers=this.officers.filter(n=>dist(n,p)<46)
+ for(let n of this.officers){
+ n.a=bearing(n,p);let d=dist(n,p)
+ if(d<2.1&&abs(this.car?.v||0)<3){caught=true;n.pace=0;continue}
+ if(d<.4)continue
+ n.pace=1
+ let q=at(n,n.a,dt*4.44)
+ if(!solid(q,.29))pos(n,q)
+ else{
+ let side=at(n,n.a+PI/2,dt*3.68)
+ if(!solid(side,.26))pos(n,side)
+ }
+ n.walk+=dt*13
+ }
+ this.rescue=clamp(this.rescue+(caught?1:-2)*dt,0,5)
+ if(caught)this.msg('Задержание через '+max(0,Math.ceil(4-this.rescue))+' с · уходи!',.24)
  if(this.heatTime<=0){this.heat--;this.heatTime=14;this.msg(this.heat?'Розыск ослаб':'Погоня окончена')}
  if(this.rescue>4)this.recover('Задержание')
- }else this.rescue=0
+ }else{this.rescue=0;this.officers=[]}
  }
  people(dt){
  for(let n of this.npc){
@@ -259,16 +296,19 @@ export class Game{
  }
  walk(dt,input){
  let p=this.p,u=input.gas,r=input.turn,len=min(1,hypot(u,r)),s=this.s
+ p.swim=!this.room&&water(p)
  let run=input.boost&&s.energy>1
  if(len>.05){
  let goal=this.cam+this.orbit+atan2(r,u)
  p.a+=wrap(goal-p.a)*min(1,dt*15)
- let step=dt*len*(run?6.6:2.9)
+ let step=dt*len*(p.swim?(run?3.7:1.9):run?6.6:2.9)
  p.walk+=step*(run?2.45:3.72)
  let q=at(p,goal,step)
  if(this.room){
  q.x=clamp(q.x,-4.3,4.3);q.z=clamp(q.z,-2.05,4.25)
- if(abs(q.x)<3.15||q.z>1.3)pos(p,q)
+ let bed=(this.room.kind===2||this.room.kind===6)&&abs(q.x)<1.32&&q.z<.51
+ let table=!(this.room.kind===2||this.room.kind===6)&&abs(abs(q.x)-2)<.84&&abs(q.z)<.88
+ if(abs(q.x)<3.1&&!bed&&!table)pos(p,q)
  }else{
  const free=n=>!solid(n)&&!this.cars.some(c=>insideCar(n,c,.29))&&!this.ai.some(c=>insideCar(n,c,.26))
  if(free({x:q.x,z:p.z}))p.x=q.x
@@ -277,7 +317,7 @@ export class Game{
  if(run)s.energy=max(0,s.energy-dt*4)
  }
  p.pace=approach(p.pace,len,dt*6)
- if(input.jump&&p.y===0&&!this.room&&s.energy>6){p.vy=5.1;s.energy-=6}
+ if(input.jump&&p.y===0&&!this.room&&!p.swim&&s.energy>6){p.vy=5.1;s.energy-=6}
  p.vy-=dt*12;p.y=max(0,p.y+p.vy*dt)
  if(!p.y)p.vy=0
  if(!run)s.energy=min(100,s.energy+dt*1.3)
@@ -304,7 +344,7 @@ export class Game{
  if(!obstruct(c,c,angle))c.a=wrap(angle)
  c.slip+=(-c.turn*c.v*(k.drift?.47:wet?.17:.048)-c.slip)*min(1,dt*5*grip)
  let q=at(c,c.a,c.v*dt,c.slip*dt)
- let crash=obstruct(c,q)
+ let crash=obstruct(c,q)||water(q)
  for(let other of this.ai.concat(this.cars)){
  if(c.air>1.5||dist(q,other)>9)continue
  for(let k of [-1,0,1])if(insideCar(at(q,c.a,k*(c.L-c.W)*.49),other,c.W*.4)){crash=true;break}
@@ -354,11 +394,18 @@ export class Game{
  return
  }
  if(this.refresh<=0)this.populate()
- if(this.car)this.drive(dt,k);else this.walk(dt,k)
+ if(this.sailing){
+ let m=this.boat
+ m.turn=approach(m.turn,k.turn,dt*4);m.v=approach(m.v,k.gas*(k.boost?32:21),dt*(k.brake||k.drift?24:11))
+ m.a=wrap(m.a+dt*m.turn*1.63)
+ let q=at(m,m.a,dt*m.v)
+ if(water(q))pos(m,q);else m.v*=-.25
+ pos(this.p,m);this.p.a=m.a;this.cam+=wrap(m.a-this.cam)*min(1,dt*6)
+ }else if(this.car)this.drive(dt,k);else this.walk(dt,k)
  this.traffic(dt);this.people(dt)
  let t=this.city
  if(t.id!==this.location){
- this.location=t.id;this.s.city=[t.i,t.j]
+ this.location=t.id;this.spawnBoat(t);this.s.city=[t.i,t.j]
  if(!this.s.cities.includes(t.id)){this.s.cities.push(t.id);this.s.money+=150;this.msg('Новый регион · '+t.name+'   +$150');this.save()}
  }
  if(this.pin&&dist(this.p,this.pin)<(this.pin.b?2:3))this.pin=null

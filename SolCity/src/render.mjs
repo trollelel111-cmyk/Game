@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,materials,geometry,vehicleMesh,person,animal} from './models.mjs'
-import {sin,cos,abs,min,max,round,floor,PI,hypot,hash,dist,local,light,at,solid,signs,clamp,paints,street,region,cityAt} from './world.mjs'
+import {sin,cos,abs,min,max,round,floor,PI,hypot,hash,dist,local,light,at,solid,signs,clamp,paints,street,region,cityAt,lake,water,level} from './world.mjs'
 const ink=0x203040,white=0xf5ebd7
 const schemes=[
  [0xffffea,0xffbda2,0xf5d8a2,0xb7dcce,0xe3eafa],
@@ -24,6 +24,17 @@ function textures(scene){
  for(let i=0;i<120;i++){let H=18+hash(i,8)*98;c.fillStyle=i%2?'#505c6f':'#283a55';c.fillRect(i*9,280-H,8,H)}
  })
  sky.mapping=T.EquirectangularReflectionMapping;scene.environment=sky
+ const blob=texture(128,128,c=>{
+ let r=c.createRadialGradient(64,64,5,64,64,64)
+ r.addColorStop(0,'#ffffffcd');r.addColorStop(.48,'#ffffff93');r.addColorStop(1,'#ffffff00')
+ c.fillStyle=r;c.fillRect(0,0,128,128)
+ })
+ materials.shadow=new T.MeshBasicMaterial({map:blob,transparent:true,color:0x101324,depthWrite:false,opacity:.77})
+ materials.halo=new T.MeshBasicMaterial({map:blob,transparent:true,blending:T.AdditiveBlending,opacity:.53,depthWrite:false})
+ materials.water=new T.ShaderMaterial({uniforms:{clock:{value:0},night:{value:0}},vertexShader:`varying vec3 world;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);world=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 world;uniform float clock,night;
+ void main(){vec2 p=world.xz;float w=sin(p.x*.51+clock+sin(p.y*.369))+sin(p.y*3.+clock*2.+cos(p.x*.97+clock));float f=pow(max(0.,w*.5),7.);vec3 c=mix(vec3(.006,.185,.25),vec3(.04,.44,.49),w*.22+.5)+vec3(.68,.56,.47)*f;gl_FragColor=vec4(c*(1.-.85*night),1.);
+ #include <colorspace_fragment>
+ }`})
  const road=texture(512,512,c=>{
  c.fillStyle='#40434c';c.fillRect(0,0,512,512)
  for(let i=0;i<60000;i++){c.fillStyle=i%2?'#ffffff0d':'#0000001a';c.fillRect(hash(i,8)*512,hash(i,3)*512,1.7,1.7)}
@@ -65,7 +76,18 @@ function textures(scene){
  ctx.fillStyle='#1f2c392e';ctx.fillRect(x,y,W,H*.16)
  ctx.fillStyle='#fff8e4';ctx.fillRect(x-4,y+H,W+8,4)
  }} })
- materials['wall'+i]=new T.MeshLambertMaterial({map:tex})
+ let glow=texture(512,1024,(ctx,w,h)=>{
+ ctx.fillStyle='#000';ctx.fillRect(0,0,w,h)
+ let n=[4,8,14][i],dy=h/n
+ for(let j=0;j<n;j++)for(let k=0;k<6;k++){
+ let x=k*85.33+8,y=j*dy+dy*.14,H=dy*.675
+ if(hash(j,k,77)<.69)continue
+ ctx.fillStyle=hash(k,j,45)>.31?'#ffc472':'#a7d6fa'
+ ctx.fillRect(x+4,y+3,62,H-7)
+ ctx.fillStyle='#241719';ctx.fillRect(x+33,y,3,H);ctx.fillRect(x,y+H*.23,69,2)
+ }
+ })
+ materials['wall'+i]=new T.MeshLambertMaterial({map:tex,emissiveMap:glow,emissive:0xffffff})
  }
  geometry('plane',new T.PlaneGeometry())
  let leaf=new T.PlaneGeometry(1,1,6,2),A=leaf.attributes.position
@@ -96,12 +118,34 @@ function house(b,m,near){
  b.box(0,1.8,0,W,3.6,D,0x2c4958)
  b.box(0,h,0,W+.45,.41,D+.45,0xede1d1)
  b.box(0,h+.84,0,W*.48,1.75,D*.47,0x969da0)
+ if(h>19&&col===0){
+ b.add('pipe',0,h+3.26,0,W*.82,6.52,D*.82,K,'wall0')
+ b.add('pipe',0,h+6.6,0,W*.86,.31,D*.86,0xf6d8b8)
+ }else if(h>14&&col===1){
+ for(let j=0;j<3;j++){
+ b.box(0,h+j*3+1.6,0,W*(.82-.14*j),3.2,D*(.82-.14*j),0x637984)
+ b.box(0,h+j*3+3.1,0,W*(.84-.14*j),.18,D*(.84-.14*j),0xffbd82,'flat')
+ }
+ }else if(h<17&&col>=2){
+ b.add('cone',0,h+1.1,0,W*1.32,2.76,D*1.32,style===3?0x44475a:0xaa573d)
+ }
  if(h>30){
  b.box(0,h+2,0,W*.5,.15,D*.51,0xffb35d,'flat')
  b.add('rod',1,h+4,0,.135,6,.135,ink)
  b.add('oval',1,h+7,0,.38,.38,.38,0xff3633,'flat')
  }
  if(!near)return
+ if(col===0||col===4){
+ for(let j=-2;j<=2;j++)for(let side of [-1,1])b.box(j*W/5.15,(h+3.67)/2,side*(r+.18),.34,h-3.68,.37,col===0?0xf7ebd8:0x544e57)
+ }
+ if(col===3){
+ for(let i=6.7;i<h;i+=3.35)b.box(0,i,0,W+.57,.16,D+.57,0x526378)
+ }
+ if(k===2||k===1){
+ b.box(-W*.37,5.41,-r-.78,.13,3.59,1.6,theme[k])
+ b.box(-W*.37,5.43,-r-.78,.147,1.46,.38,0xfffcf2,'flat')
+ b.box(-W*.37,5.43,-r-.78,.147,.38,1.34,0xfffcf2,'flat')
+ }
  b.box(0,3.45,0,W+.62,.25,D+.62,0xffeddb)
  for(let s of [-1,1]){
  b.box(s*W*.495,1.78,0,.41,3.56,D+.26,K)
@@ -142,13 +186,64 @@ function roads(b,m){
  }
  if(!urban){
  for(let sign of [-1,1]){
- if(x+sign*32===T.x){b.group(T.x,0,z);b.add('plane',0,.011,0,16,64,1,0xffffff,'road',-PI/2)}
- if(z+sign*32===T.z){b.group(x,0,T.z);b.add('plane',0,.012,0,64,16,1,0xffffff,'road',-PI/2,PI/2)}
+ if(sign===1&&x+sign*32===T.x){b.group(T.x,0,z);b.add('plane',0,.011,0,16,64,1,0xffffff,'road',-PI/2)}
+ if(sign===1&&z+sign*32===T.z){b.group(x,0,T.z);b.add('plane',0,.012,0,64,16,1,0xffffff,'road',-PI/2,PI/2)}
  }}
  if(urban){
  b.group(x-32,0,z-32);b.box(0,-.024,0,16,.061,16,0x454953)
  }
 }
+function nature(b,lakePoint,t){
+ let {x,z}=lakePoint
+ for(let s of [-1,1]){
+ b.group(x+178*s,0,z)
+ b.add('plane',0,.028,0,336,212,1,0xffffff,'water',-PI/2)
+ b.box(0,-.071,0,361,.15,239,0xf2d092)
+ for(let j of [-1,1])for(let n=-4;n<5;n++){
+ let u=x+178*s+31*n,w=z+j*112
+ b.group(u,0,w,n*.712)
+ b.add('rod',0,1.21,0,.088,2.4,.088,white)
+ b.add('cone',0,2.4,0,3.55,.91,3.55,n%2?0xd84747:0xf9c049)
+ b.soft(.7,.19,1.4,.95,.27,2.3,white)
+ b.soft(.7,.56,2.38,.95,.84,.16,white,'matte',-.52)
+ }
+ for(let n=0;n<3;n++){
+ let u=x+s*(62+99*n+12*sin(t*.09+n)),w=z+sin(t*.084+3*n)*57
+ b.group(u,.38+.093*cos(t*2+n),w,1.3,0,.08*sin(t+n))
+ b.ball(0,-.13,0,3.16,1.94,9.25,white)
+ b.soft(0,.61,0,2.52,.62,5.3,0x214158,'glass')
+ b.box(0,.98,0,2.62,.12,5.41,white)
+ b.add('rod',0,5.25,.25,.115,9,.115,ink)
+ b.add('cone',0,5.1,-1.47,.172,7.88,3.79,n%2?0xf9eee5:0xff9f58,'matte',.25)
+ }}
+ b.group(x,0,z)
+ for(let s of [-1,1])for(let j=-5;j<=5;j++){
+ b.add('rod',s*9,.52,j*19,.16,1.02,.16,ink)
+ b.box(s*9,1.03,j*19,.17,.13,17,white)
+ }
+}
+function marina(b,g){
+ let m=g.boat,hero=g.sailing
+ if(!m)return
+ b.group(m.x,.18+.068*sin(g.time*3),m.z,m.a,.034*sin(g.time*2),hero?m.turn*.17:0)
+ b.detail=true
+ b.ball(0,.13,0,1.55,.65,3.5,0xd66a33,'paint')
+ b.ball(0,.24,-.62,1.28,.68,2.21,0xeaf0ee,'paint')
+ b.soft(0,.55,.49,.79,.32,1.5,ink)
+ b.limb([0,.44,-.72],[0,1.12,-.49],.13,ink)
+ b.limb([-.52,1.12,-.49],[.52,1.12,-.49],.078,ink)
+ if(hero){
+ b.ball(0,1.13,0,.51,.84,.39,0x168581,'matte',-.28)
+ b.ball(0,1.66,-.16,.33,.41,.35,0xc58b66)
+ b.ball(0,1.81,-.15,.38,.225,.39,ink)
+ for(let s of [-1,1]){
+ b.limb([s*.22,1.39,-.08],[s*.41,1.14,-.49],.141,0x288a87)
+ b.limb([s*.22,.84,.2],[s*.42,.54,-.22],.19,ink)
+ b.limb([s*.42,.54,-.22],[s*.48,.29,.12],.16,ink)
+ }
+ if(abs(m.v)>5)for(let i=0;i<20;i++)b.ball(sin(i)*(.73+i*.065),.012,.73+i*.2,.36,.076,.57,0xcbf3f5)
+ }}
+
 function room(b,k){
  b.group()
  b.box(0,-.18,0,10,.36,10,0xc5a985,'paving')
@@ -226,7 +321,7 @@ export class Renderer{
  }
  build(){
  let b=this.fixed,g=this.g,p=g.p
- b.begin();b.detail=false;this.lights=[];this.wheels=[]
+ b.begin();b.detail=false;this.lights=[];this.wheels=[];this.lamps=[]
  this.floor.visible=!g.room
  if(g.room){b.detail=true;room(b,g.room.kind);b.end();return}
  let all=local(p,g.s.quality?4:3)
@@ -239,7 +334,7 @@ export class Renderer{
  if(m.wheel)this.wheels.push(m)
  if(near){
  for(let s of [-1,1]){
- tree(b,x+21*s,z+1,T.style,m.id+s,true);tree(b,x-5,z+21*s,T.style,m.id+s*4,true)
+ this.lamps.push({x:x+26*s,z:z-11});tree(b,x+21*s,z+1,T.style,m.id+s,true);tree(b,x-5,z+21*s,T.style,m.id+s*4,true)
  b.add('rod',x+22*s,3,z-11,.151,6,.151,ink)
  b.limb([x+22*s,5.92,z-11],[x+26*s,6.51,z-11],.13,ink)
  b.box(x+26*s,6.43,z-11,1.4,.13,.45,0xffefb2,'flat')
@@ -258,6 +353,7 @@ export class Renderer{
  }
  if(m.park)for(let i=0;i<8;i++)tree(b,x+17*sin(i*2.4),z+17*cos(i*2.4),T.style,m.id+i,near)
  }else{
+ if(abs(x-T.x)<398&&abs(z-lake(T).z)<157)continue
  for(let k=0;k<6;k++){
  let u=x+hash(m.id,k)*40-20,w=z+hash(k,m.id)*40-20
  tree(b,u,w,T.style===0?3:T.style,m.id+k,near)
@@ -286,13 +382,23 @@ export class Renderer{
  this.sun.intensity=g.room?.18:((wet?.85:2.33)*(1-.9*night))
  this.sun.position.set(p.x-34,50,p.z-32);this.sun.target.position.set(p.x,0,p.z)
  this.inside.visible=!!g.room;this.sky.visible=!g.room
- materials.road.roughness=wet===1?.26:.88
- for(let i=0;i<3;i++)materials['wall'+i].emissive.set(0xe98939).multiplyScalar(night*.08)
+ materials.water.uniforms.clock.value=t;materials.water.uniforms.night.value=night
+ materials.road.roughness=wet===1?.32:.88
+ for(let i=0;i<3;i++)materials['wall'+i].emissiveIntensity=night*1.16
  this.floor.position.x=p.x;this.floor.position.z=p.z
  let B=this.moving;B.begin()
  if(g.room){
  person(B,{x:.61,z:-3.86,a:PI,walk:0,pace:0,style:g.room.kind},false,true,t)
  }else{
+ let lk=lake(g.city)
+ if(dist(p,lk)<632){nature(B,lk,t);marina(B,g)}
+ if(night>.08){
+ materials.halo.opacity=.55*night
+ B.group()
+ for(let q of this.lamps)if(dist(p,q)<75){
+ B.add('plane',q.x,.055,q.z,10,.1+15,1,0xffb05a,'halo',-PI/2)
+ B.add('plane',q.x,6.41,q.z,3.46,3.46,1,0xffd791,'halo',0,-g.cam)
+ }}
  for(let w of this.wheels)ferris(B,w.x,w.z,t)
  for(let l of this.lights){
  let state=light(l.X,l.Z,t,l.axis)
@@ -300,8 +406,9 @@ export class Renderer{
  for(let i=0;i<3;i++)B.add('oval',0,4.09-i*.44,.234,.33,.33,.12,state===['red','amber','green'][i]?[0xff263c,0xffb915,0x4bff94][i]:0x36393e,'flat')
  }
  for(let v of g.cars.concat(g.ai)){
- let d=dist(p,v);if(d<(high?98:62))vehicleMesh(B,v,d<(high?29:19),false,t)
+ v.night=night>.4;let d=dist(p,v);if(d<(high?98:62))vehicleMesh(B,v,d<(high?29:19),false,t)
  }
+ for(let n of g.officers)person(B,n,false,true,t)
  for(let n of g.npc){let d=dist(p,n);if(d<(high?49:29))person(B,n,false,d<17,t)}
  for(let n of g.fauna)if(dist(p,n)<24)animal(B,n,t)
  for(let m of g.tracks){B.group(m.x,.056,m.z,m.a);for(let sign of [-1,1])B.box(sign*.79,0,0,.21,.014,1.42,ink)}
@@ -325,12 +432,12 @@ export class Renderer{
  for(let i=0;i<294;i++)B.box(sin(i*47)*10,11-(i*.371+t*14)%11,cos(i*13)*10,.011,.39,.011,0xa0b2ca,'flat',0,0,.16)
  }
  }
- if(c)vehicleMesh(B,c,true,true,t)
- else person(B,{...p,style:g.s.outfit},true,true,t)
+ if(c){c.night=night>.4;vehicleMesh(B,c,true,true,t)}
+ else if(!g.sailing)person(B,{...p,indoor:!!g.room,style:g.s.outfit},true,true,t)
  B.end()
  let a=g.cam+g.orbit,back=g.room?2.45:c?[6.9,10.6,4.86][g.view]+(c.L-4)*.5:[3.94,6,2.31][g.view]
  let height=g.room?2.03:c?[2.86,5.37,1.71][g.view]+(c.H-1.22)*.9+c.air*.78:[1.89,3.36,1.66][g.view]+p.y*.41
- let tilt=(g.room?.21:c?[.184,.38,.093][g.view]:[.121,.27,.12][g.view])+g.pitch
+ let tilt=(g.room?.265:c?[.184,.38,.093][g.view]:[.121,.27,.12][g.view])+g.pitch
  if(menu&&!g.room){
  a=g.cam-.59+intro*.68
  back=5.1+intro*13;height=1.48+intro*13;tilt=.03+intro*.54
@@ -338,6 +445,7 @@ export class Renderer{
  if(!g.room)for(let f=.3;f<back;f+=.37)if(solid(at(p,a,-f),.2)){back=max(.25,f-.31);break}
  let eye=at(p,a,-back)
  if(g.room){eye.x=clamp(eye.x,-4.54,4.54);eye.z=clamp(eye.z,-4.54,4.54)}
+ if(menu&&!g.room){eye.x-=1.16*cos(a);eye.z-=1.16*sin(a)}
  cam.position.set(eye.x,height,eye.z)
  cam.rotation.set(-tilt,-a,c&&c.boost?.012*sin(t*9):0,'YXZ')
  cam.fov=c&&c.boost?71:menu?54:62;cam.updateProjectionMatrix()

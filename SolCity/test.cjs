@@ -15,7 +15,7 @@ const assert=require('node:assert/strict')
  assert.equal(g.context().key,'drive');g.use();assert(g.car)
  tick(165);assert(g.heat>0)
  g.use();assert(!g.car);assert.equal(g.context().key,'drive')
- let b=g.lots[0];Object.assign(g.p,b.door);g.use();assert(g.room)
+ let b=g.lots[0];Object.assign(g.p,b.door);g.populate();g.use();assert(g.room)
  g.exitRoom();assert(dist(g.p,b.door)<.01)
  g=new Game();g.cars=[];g.npc=[];g.p.x=50
  let c=vehicle({x:3,z:17},0,3,2,'traffic');c.cruise=12;c.v=7;g.ai=[c]
@@ -49,5 +49,17 @@ const assert=require('node:assert/strict')
  tick(110,{turn:0,gas:1});assert(g.s.jump>15);assert.equal(g.car.air,0)
  g.car=null;g.s.money=200;g.travel(town(1,0));assert.equal(g.s.money,140);assert.equal(region(g.p).x,spacing)
  g=new Game();tick(1600);assert(g.ai.every(c=>Number.isFinite(c.x+c.z+c.a)))
+ g=new Game();g.s.money=100;assert(g.waterTrip());assert.equal(g.context().key,'ski')
+ let pier=g.p.x
+ g.use();tick(100,{gas:1,turn:0,boost:true})
+ assert(g.sailing&&g.p.x>pier+10);tick(120);g.use();assert(!g.sailing);tick(10);assert(g.p.swim)
+ g=new Game();g.ai=[vehicle({x:3,z:g.p.z},0,10,5,'traffic')];g.ai[0].cruise=10;g.alert(1)
+ tick(20);assert.equal(g.officers.length,1);tick(320);assert.equal(g.heat,0);assert(g.notice.includes('Задержание'))
+ g=new Game()
+ for(let kind=0;kind<8;kind++){
+ let b=local(g.p,4).flatMap(m=>m.lots).find(m=>m.kind===kind);assert(b)
+ Object.assign(g.p,b.door);g.populate();g.use();assert(g.room)
+ tick(15,{turn:0,gas:1});assert.equal(g.use(),'shop');g.exitRoom();assert(dist(g.p,b.door)<.01)
+ }
  console.log('World, doors, theft, traffic, garage, missions, jumps and travel OK')
 })().catch(err=>{console.error(err);process.exitCode=1})

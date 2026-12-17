@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {PI,abs,sin,cos,min,max,hypot,fleet,paints} from './world.mjs'
+import {PI,abs,sin,cos,min,max,hypot,fleet,paints,level} from './world.mjs'
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=new T.Quaternion(),Y=v(0,1,0),temp=new T.Matrix4(),euler=new T.Euler(),tint=new T.Color(),sc=v(),pt=v()
 const geom={
  cube:new T.BoxGeometry(),round:new RoundedBoxGeometry(1,1,1,2,.17),
@@ -32,7 +32,7 @@ export class Batch{
  let old=b.obj
  b.cap=b.cap?b.cap*2:16
  let mesh=new T.InstancedMesh(geom[shape],materials[mat],b.cap)
- mesh.frustumCulled=false;mesh.castShadow=mat!=='flat'&&mat!=='window'&&mat!=='road'&&mat!=='grass';mesh.receiveShadow=mat!=='flat'
+ mesh.frustumCulled=false;mesh.castShadow=mat!=='flat'&&mat!=='window'&&mat!=='road'&&mat!=='grass'&&mat!=='halo'&&mat!=='shadow'&&mat!=='water'&&mat!=='paving';mesh.receiveShadow=mat!=='flat'
  mesh.setColorAt(0,tint)
  if(old){mesh.instanceMatrix.array.set(old.instanceMatrix.array);mesh.instanceColor.array.set(old.instanceColor.array);this.scene.remove(old);old.dispose()}
  this.scene.add(mesh);b.obj=mesh
@@ -92,7 +92,11 @@ export function vehicleMesh(b,c,rich=true,hero=false,time=0){
  let high=['van','suv','bus','pickup'].includes(kind),sport=kind==='sport'||kind==='roadster',B=high?1.18:sport?.79:.92
  let R=high?.458:type===3?.322:.372
  b.detail=rich
- b.group(x,c.air||0,z,a,c.vy?c.vy*.015:0,hero?c.turn*(kind==='bike'?.28:.025)*min(1,abs(c.v)*.08):0)
+ b.group(x,(c.air||0)+(c.owner==='traffic'?.024:level(c)),z,a,c.vy?c.vy*.015:0,hero?c.turn*(kind==='bike'?.28:.025)*min(1,abs(c.v)*.08):0)
+ if(rich){
+ b.add('plane',0,.024-(c.air||0),0,W*1.65,L*1.27,1,0xffffff,'shadow',-PI/2)
+ if(c.braking||c.night)for(let s of [-1,1])b.add('plane',s*.62,.034-(c.air||0),d+.32,1.35,2.4,1,0xff2920,'halo',-PI/2)
+ }
  function wheel(X,Z,sign){
  let r=R,angle=Z<0?-c.turn*.37:0
  b.add(rich?'pipe':'rod',X,r,Z,2*r,.28,2*r,0x14171c,'rubber',0,angle,PI/2)
@@ -150,9 +154,11 @@ export function vehicleMesh(b,c,rich=true,hero=false,time=0){
  for(let j of [-1,1])b.soft(j*.34,H+.15,0,.65,.13,.32,(floorSafe(time*7)%2?j:-j)>0?0xff1534:0x168cff,c.chase?'flat':'matte')
  }
  for(let s of [-1,1]){
- for(let j of [-1,1])wheel(s*w*.91,j*d*.624,s)
- b.soft(s*w*.59,B*.687,d*.98,W*.282,.13,.091,c.braking?0xffad78:red,'flat')
- b.soft(s*w*.58,B*.66,-d*.971,W*.267,.102,.11,0xfff5dc,'flat')
+ for(let j of [-1,1])wheel(s*w*.955,j*d*.624,s)
+ b.soft(s*w*.59,B*.695,d*.998,W*.308,.164,.083,0x591e27,'matte')
+ b.soft(s*w*.59,B*.74,d*1.019,W*.286,.063,.065,c.braking?0xffad78:red,'flat')
+ b.soft(s*w*.814,B*.655,d*1.011,.088,.149,.124,red,'flat')
+ b.soft(s*w*.58,B*.66,-d*.997,W*.267,.102,.16,0xfff5dc,'flat')
  if(rich){
  b.soft(s*w*.982,B+.15,-d*.29,.235,.127,.29,k,'paint')
  b.limb([s*w*.86,B,-d*.1],[s*w*.72,H,-d*.05],.063,ink)
@@ -165,10 +171,13 @@ export function vehicleMesh(b,c,rich=true,hero=false,time=0){
  }
  }
  if([0,2,9].includes(type))b.soft(0,B+.25,d*.804,W*.95,.075,.29,ink,'paint')
- b.soft(0,.42,d*.99,.64,.226,.075,ink)
- b.box(0,.437,d*1.012,.442,.134,.036,0xe9e5d7)
+ b.soft(0,.41,d*1.004,W*.88,.245,.097,0x1d212c)
+ b.soft(0,.308,d*.99,W*.9,.078,.115,ink)
+ b.soft(0,B*.775,d*1.008,W*.86,.039,.079,0x1c2834)
+ b.soft(0,B*.75,d*1.03,.095,.073,.028,0xdfd5c7,'chrome')
+ b.box(0,.437,d*1.03,.442,.134,.036,0xe9e5d7)
  if(rich){
- for(let i=-2;i<=2;i++)b.box(i*.065,.44,d*1.024,.034,.079,.014,ink)
+ for(let i=-2;i<=2;i++)b.box(i*.065,.44,d*1.041,.034,.079,.014,ink)
  b.soft(0,.39,-d*.986,W*.47,.226,.051,ink)
  b.box(0,B*.7,d,.59,.041,.046,red,'flat')
  }
@@ -180,10 +189,11 @@ export function person(b,n,hero=false,rich=true,t=0){
  b.detail=rich
  let style=n.style||0,k=skins[style],shirt=shirts[style],jeans=style%2?0x27334a:0x243048
  let amt=n.pace??(n.timer>0?0:.74),swing=sin(n.walk)*amt,bob=.037*abs(swing),Y=1.055+bob
- b.group(n.x,(n.y||0)+.004,n.z,n.a)
+ b.group(n.x,(n.y||0)+(n.indoor?.006:level(n))-(n.swim?1.13:0),n.z,n.a)
+ if(rich&&!n.swim)b.add('plane',0,.023-(n.y||0),.045,.957,1.09,1,0xffffff,'shadow',-PI/2)
  b.ball(0,Y-.075,.013,.412,.357,.33,jeans)
  b.ball(0,Y+.186,0,.493,.633,.31,shirt,'matte',-.073)
- b.add('cone',0,Y+.116,0,.445,.49,.315,shirt,'matte',PI)
+ b.ball(0,Y+.146,0,.477,.523,.374,shirt)
  b.ball(0,Y+.342,-.026,.568,.259,.327,shirt)
  b.add('rod',0,Y+.474,-.021,.151,.22,.151,k)
  b.ball(0,Y+.65,-.04,.321,.416,.344,k)
@@ -197,21 +207,25 @@ export function person(b,n,hero=false,rich=true,t=0){
  b.ball(.155*s,Y+.628,-.02,.054,.083,.045,k)
  b.ball(.066*s,Y+.709,-.201,.058,.013,.018,ink)
  }
- if(hero){
+ if(hero||n.officer){
  b.ball(0,Y+.797,-.029,.367,.214,.393,0x192139)
  b.ball(0,Y+.773,-.213,.319,.039,.249,0x202c42)
+ if(n.officer){b.box(.11,Y+.33,-.176,.078,.085,.026,0xffd453)}
+ else {
  b.soft(0,Y+.17,.164,.358,.439,.184,0x162637)
  b.soft(0,Y+.115,.265,.29,.159,.05,0x30465a)
  b.box(0,Y+.147,.292,.203,.016,.018,0xf5b257)
  for(let s of [-1,1])b.limb([.143*s,Y+.37,.143],[.16*s,Y+.056,-.133],.041,ink)
- }}
+ }}}
  for(let s of [-1,1]){
  let f=s*swing,knee=[s*.117,.535+bob+.071*max(0,f),-.205*f-.032],ankle=[s*.135,.107+.146*max(0,f),-.367*f+.019]
  let hip=[s*.099,Y-.063,.016]
- b.limb(hip,knee,.203,jeans);b.limb(knee,ankle,.159,jeans)
+ b.limb(hip,knee,.194,jeans);b.limb(knee,ankle,.15,jeans)
+ if(rich){b.limb(hip,knee,.218,jeans,'ball');b.limb(knee,ankle,.176,jeans,'ball')
+ b.ball(s*.119,.112,.033+ankle[2],.161,.163,.144,ink)}
  b.ball(...knee,.184,.198,.189,jeans)
  b.ball(ankle[0],ankle[1]-.017,ankle[2]-.064,.174,.165,.316,sole)
- if(rich)b.ball(ankle[0],ankle[1]-.051,ankle[2]-.061,.185,.092,.331,0x141925)
+ if(rich)b.ball(ankle[0],ankle[1]-.065,ankle[2]-.061,.185,.066,.331,0xe6e1d4)
  let shoulder=[s*.235,Y+.361,-.011],elbow=[s*.304,Y+.063,.027+.144*f]
  let phone=s===1&&n.state==='call',hand=phone?[.193,Y+.62,-.1]:[s*.303,Y-.185+.09*abs(f),-.067+.337*f]
  if(phone)elbow=[.422,Y+.289,-.158]
@@ -222,7 +236,7 @@ export function person(b,n,hero=false,rich=true,t=0){
  }}
 export function animal(b,n,t){
  let bird=n.kind==='bird',f=n.fly>0
- b.detail=true;b.group(n.x,bird&&f?sin(n.fly*1.96)*2:0,n.z,n.a)
+ b.detail=true;b.group(n.x,level(n)+(bird&&f?sin(n.fly*1.96)*2:0),n.z,n.a)
  if(bird){
  b.ball(0,.159,0,.175,.193,.32,0x728396)
  b.ball(0,.243,-.094,.139,.198,.16,0x305b65)
