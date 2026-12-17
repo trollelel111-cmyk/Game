@@ -1,800 +1,89 @@
-<!DOCTYPE html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Sol City</title>
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sol City • Горизонт</title>
 <style>
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;overflow:hidden;background:#182642;color:white;font: bold 14px Arial}
-#world,#sky,#menu,#hud{position:absolute;inset:0;width:100%;height:100%}
-#menu{background:linear-gradient(90deg,#090e28ee,transparent 83%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:6vw;gap:12px}
-h1{font:italic 1000 min(15vw,22vh)/.88 Arial;letter-spacing:-.08em;margin:0;text-shadow:0 6px #441c48}
-em{color:#ff735c}small{font-size:11px;letter-spacing:3px;color:#8effec}
-button,.panel{background:#10182bd9;border:1px solid #ffffff47;color:white;border-radius:15px;padding:13px;font:bold 13px Arial}
-button{cursor:pointer;min-height:44px}
-.main,button.on{background:#8fffe4;color:#101831;border:0}
-#start{padding:16px 40px;font-size:16px}
-#hud>*{position:absolute}#map{left:16px;top:15px;width:min(25vh,26vw);height:auto;border-radius:50%;border:2px solid #ffffff80}
-#info{left:50%;transform:translateX(-50%);top:14px;text-align:center;min-width:36%;line-height:1.55}
-#stats{right:74px;top:14px;text-align:right;color:#9fffe2}
-#pause{right:15px;top:14px}
-#left,#right{bottom:18px;display:flex;gap:9px;align-items:flex-end}
-#left{left:18px}#right{right:18px}
-#left button,#right button{width:clamp(54px,10vw,90px);height:clamp(58px,19vh,90px);border-radius:24px;padding:2px}
-#left button{font-size:26px}
-#use{left:19px;bottom:calc(clamp(58px,19vh,90px) + 28px)}
-#speed,#note{left:50%;transform:translateX(-50%);text-align:center}
-#speed{bottom:16px;font:italic 900 24px Arial;text-shadow:0 2px 6px #000}
-#note{top:29%;background:#fd7258;padding:8px 14px;border-radius:20px}
-#note:empty,[hidden]{display:none!important}
-#settings{display:flex;gap:7px;flex-wrap:wrap}
-@media(orientation:portrait){#info{top:130px;width:86%}#speed{bottom:155px}#note{top:41%}#left,#right{gap:4px}#left{left:6px}#right{right:6px}}
-#menu{padding:3vh 4vw;gap:2vh;overflow:auto;touch-action:pan-y;align-items:flex-start;background:linear-gradient(90deg,#090e28f2,#161530a3 39%,transparent 73%)}
-#menu>*{flex-shrink:0}
-#menu button{padding:8px 13px;border-radius:11px;min-height:38px;touch-action:pan-y}
-#menu #start{padding:12px 40px}
-h1{font-size:min(12vw,15vh)}
-#intro,#summary{font-size:13px;text-shadow:0 2px 3px #101933}
-#settings{max-width:min(92vw,440px);gap:5px}
-#switch{display:flex;gap:7px}
-#switch button{min-width:122px;color:#8fffe4;border-color:#76dfd397}
-#hint{font-size:9px;letter-spacing:1px}
-#camera{right:15px;top:68px}
-#brake{right:18px;bottom:calc(clamp(58px,19vh,90px) + 28px)}
-#map.wide{width:min(82vh,82vw);left:50%;top:50%;transform:translate(-50%,-50%);border-radius:16px;z-index:5}
-#map{cursor:pointer}
-#speed{pointer-events:none}
-#info,#stats{padding:8px 12px;pointer-events:none}
-@media(max-height:440px){#menu{gap:1.55vh}#hint{display:none}#menu button{min-height:34px;font-size:12px}#settings{max-width:375px}#menu #start{padding:9px 36px}}
-@media(max-height:340px){#menu{justify-content:flex-start}}
-@media(orientation:portrait){#menu{justify-content:flex-start;padding-top:6vh}#hint{display:none}#info{top:128px}}
+*{box-sizing:border-box;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--a:#b7ffd9;--yellow:#ffcf74;--panel:#0d192bf2}
+body{margin:0;background:#101c2c;color:white;font:600 14px/1.35 Arial,sans-serif;overflow:hidden}
+button{color:white;cursor:pointer;background:#0d192bc9;border:1px solid #ffffff3d;border-radius:14px;min-height:44px;padding:10px 15px;font:700 13px Arial}
+button:active,button.on{background:#ffdf91;color:#112039}
+[hidden],#toast:empty{display:none!important}
+#world,#hud,#intro,#cover,#overlay{position:fixed;inset:0;width:100%;height:100%}
+#cover{background:linear-gradient(90deg,#081425ed 0,#0e152c96 36%,transparent 73%),linear-gradient(0deg,#07122d99,transparent 51%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3vh;padding:4vh 6vw}
+.kicker{font:800 11px/1.2 Arial;letter-spacing:3.3px;color:var(--a)}
+h1{font:italic 1000 min(13.5vw,19vh)/.88 Arial;letter-spacing:-.08em;margin:0;text-shadow:0 6px 26px #1f113c4a}
+h1 i{color:#ff835f}
+#cover h2{color:#fff3dc;letter-spacing:.47em;font-size:min(3.35vw,4.5vh);margin:7px 0}
+#lead{max-width:380px;color:#f0f3ff;font-size:clamp(12px,1.8vw,16px);text-shadow:0 2px 6px #000b}
+#start{font-size:16px;padding:14px 36px}
+.primary{color:#0a2432;background:var(--a);border:none}
+.flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#intro{display:grid;place-content:center;gap:15px;text-align:center;background:linear-gradient(180deg,#071022cd,transparent 42%,#041022c9)}
+#intro div{animation:arrival 3s ease both;text-shadow:0 4px 24px #13263c}
+@keyframes arrival{from{transform:translateY(25px);opacity:0}25%,80%{opacity:1}to{opacity:0;transform:translateY(-5px)}}
+#intro strong{font:italic 900 12vmin Arial;letter-spacing:-.075em}
+#skip{position:absolute;bottom:6%;right:5%}
+#hud>*{position:absolute}
+#lefttop{top:12px;left:15px;display:flex;align-items:center;gap:10px}
+#map{border:2px solid #fff9;border-radius:50%;width:clamp(82px,26vh,148px);cursor:pointer}
+#task{top:13px;left:50%;transform:translateX(-50%);background:#0d182ed9;border-radius:12px;border:1px solid #ffffff23;min-width:25%;max-width:43%;text-align:center;font-size:13px;padding:8px 16px;pointer-events:none}
+#task small{color:var(--yellow);display:block;margin-top:3px}
+#status{right:67px;top:15px;text-align:right;font-size:12px;color:#fff;text-shadow:0 1px 5px #090e20,0 0 8px #081026;background:#0b15297a;border-radius:10px;padding:5px 9px;min-width:89px}
+#status strong{color:var(--a);font-size:15px}
+#stars{color:#ffda65;letter-spacing:3px}
+meter{width:72px;height:7px;display:block;margin-left:auto}
+#pause{right:12px;top:13px}
+#phone{right:12px;top:65px;font-size:23px;padding:5px 12px}
+#toast{position:fixed;top:24%;left:50%;transform:translateX(-50%);text-align:center;background:#14263bec;border-radius:11px;color:#fff4d8;border-left:3px solid #ffc562;font-size:13px;padding:9px 16px;z-index:7;pointer-events:none;max-width:77vw}
+#stick{width:clamp(106px,31vh,170px);aspect-ratio:1;border:2px solid #fff6;bottom:5vh;left:4vw;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#0a1a3160,#12263b5c 59%,#acc6db4d)}
+#stick b{border-radius:50%;background:#dfedfbc9;border:2px solid #fffc;width:39%;aspect-ratio:1;pointer-events:none;box-shadow:0 3px 12px #1120345e}
+#ctrl{bottom:4.7vh;right:3.2vw;display:grid;gap:9px;grid-template-columns:repeat(3,clamp(60px,9vw,100px));align-items:end}
+#ctrl button{min-width:0;padding:5px 1px;min-height:clamp(44px,13vh,77px);border-radius:21px}
+#ctrl #action{grid-column:2/4;background:#e5fff5;color:#142a34}
+#ctrl #gas{min-height:clamp(62px,17vh,94px)}
+#ctrl.foot #action{grid-column:2/4}
+#ctrl.foot #boost{grid-column:2}
+#ctrl.foot #jump{grid-column:3}
+#speed{bottom:4vh;left:46%;transform:translateX(-50%);text-align:center;font:italic 900 25px Arial;pointer-events:none;text-shadow:0 2px 9px #0c1932}
+#speed small{display:block;font:800 11px Arial;letter-spacing:.4px;background:#172439ad;border-radius:9px;padding:5px 10px}
+#overlay{background:#050a1bac;display:grid;place-items:center;z-index:5;backdrop-filter:blur(4px)}
+#sheet{width:min(94vw,640px);max-height:93vh;background:var(--panel);border:1px solid #bcd8ff42;border-radius:25px;padding:15px 20px;overflow:auto;box-shadow:0 22px 100px #0610266b}
+#sheet,#sheet *{touch-action:pan-y}
+#top{position:sticky;top:-15px;background:#101c2f;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:8px 0;gap:9px}
+#title{font:800 20px Arial;flex:1}
+#credit{color:var(--a);white-space:nowrap}
+#body{padding:9px 0;line-height:1.55}
+#body p{margin:6px 0 12px;color:#c2ccdb;font-weight:500}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.apps button{padding:10px 3px;background:linear-gradient(130deg,#364964a3,#1b2b45);border-color:#ffffff21}
+.apps span{display:block;font-size:24px;color:var(--a);margin:1px auto 6px}
+.row{width:100%;text-align:left;display:flex;gap:6px;justify-content:space-between;align-items:center;margin-bottom:6px;background:#1c2b43}
+.row span{color:var(--a);font-size:12px}
+#body .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 9px}
+#body .row.choice{background:#245146;border-color:#97ebbf}
+#body #atlas{display:block;width:min(100%,52vh);margin:auto;touch-action:none;border-radius:12px}
+#loader{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:10px;background:radial-gradient(ellipse at 60% 90%,#81473c,#172536 45%,#091424);z-index:10}
+#loader b{font:italic 900 12vmin Arial;letter-spacing:-.08em}
+@media(max-height:400px){#ctrl{gap:6px}#ctrl button{font-size:12px}#lefttop{gap:3px;left:7px}#sheet{padding:10px 14px}#task{max-width:40%;font-size:12px}#cover{gap:2.4vh}#status{right:60px}}
+@media(orientation:portrait){#task{top:125px;max-width:92%;width:86%}#speed{bottom:29%;left:50%}#ctrl{grid-template-columns:repeat(3,55px);gap:4px}#ctrl button{min-height:62px;font-size:11px}#stick{width:31vw}#ctrl #gas{min-height:75px}#cover{background:#0b193694}#body .grid{grid-template-columns:1fr}.apps{grid-template-columns:repeat(3,1fr)}}
 </style>
-<canvas id="sky"></canvas><canvas id="world"></canvas>
-<div id="hud" hidden><canvas id="map" width="240" height="240"></canvas><div class="panel" id="info"></div><div class="panel" id="stats"></div><button id="camera">Вид</button><button id="brake" data-k="b">Ручник</button><button id="pause">Ⅱ</button>
-<div id="left"><button data-k="a">‹</button><button data-k="d">›</button></div><button id="use">Выйти</button>
-<div id="right"><button data-k=" " id="boost">НИТРО</button><button data-k="s">НАЗАД</button><button data-k="w" class="main">ГАЗ</button></div><div id="speed"></div><div id="note"></div></div>
-<div id="menu"><small>SOL CITY　 /　 02　　ЛАГУНА</small><h1>SOL <em>CITY</em></h1>
-<div id="intro"></div>
-<div id="switch"><button id="model"></button><button id="mission"></button></div>
-<div id="summary"></div>
-<button id="start" class="main">В город　 →</button>
-<div id="settings"><button id="paint">Цвет　$150</button><button id="tune"></button><button id="reset">К старту</button>
-<button id="light"></button><button id="weather"></button><button id="quality"></button><button id="sound"></button></div>
-<small id="hint">WASD　·　E ВЫХОД　·　B РУЧНИК　·　ПРОБЕЛ НИТРО</small></div>
-<script>
-'use strict'
-const $=id=>document.getElementById(id),gl=$('world').getContext('webgl',{alpha:true,antialias:true}),sky=$('sky').getContext('2d'),map=$('map').getContext('2d')
-if(!gl){$('intro').textContent='Для игры нужен WebGL. Обновите Chrome или Android System WebView.';throw Error('WebGL')}
-const {sin,cos,hypot,abs,min,max,floor,PI}=Math,clamp=(n,a,b)=>max(a,min(b,n))
-let seed=712,rand=()=>((seed=seed*16807%2147483647)/2147483647)
-const program=gl.createProgram()
-function shader(type,src){
- let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh)
- if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
- gl.attachShader(program,sh)
-}
-shader(gl.VERTEX_SHADER,`
-attribute vec3 p,c;
-attribute float mat;
-uniform vec3 eye;
-uniform vec4 view;
-uniform float offsetX;
-varying vec3 color,pos;
-varying float m,dist;
-void main(){
- vec3 d=p-eye;
- float z=d.x*view.x+d.z*view.y;
- float y=d.y*view.w+z*view.z;
- z=z*view.w-d.y*view.z;
- gl_Position=vec4((d.x*view.y-d.z*view.x)*1.54/ASPECT+offsetX*z,y*1.54,z*1.0004-.2,z);
- color=c;pos=p;m=mat;dist=z;
-}`.replace('attribute vec3 p','uniform float ASPECT;attribute vec3 p'))
-shader(gl.FRAGMENT_SHADER,`
-precision highp float;
-varying vec3 color,pos;
-varying float m,dist;
-uniform float night,t;
-uniform vec3 fog,eye,driver;
-uniform float wet;
-float hash(vec2 p){return fract(sin(dot(p,vec2(12.99,48.2)))*1437.);}
-void main(){
- vec3 ray=normalize(pos-eye);
- vec3 col=color*mix(vec3(1.,.94,.94),vec3(.22,.29,.51),night);
- float sun=pow(max(0.,dot(ray,normalize(vec3(.08,.15,1.)))),12.);
- vec3 sky=mix(fog,mix(vec3(.17,.48,.77),vec3(.035,.05,.17),night),smoothstep(.0,.48,abs(ray.y)));
- sky+=vec3(.46,.22,.07)*sun*(1.-night);
- if(m>.5&&m<1.5){
- vec2 uv=vec2((pos.x+pos.z)*.46,pos.y*.333);
- vec2 f=fract(uv);
- float lit=step(.62,hash(floor(uv)));
- float windowMask=step(.085,f.x)*step(.18,f.y)*step(f.y,.95);
- vec3 glass=sky*vec3(.56,.73,.85)*(.76+.18*f.y)+col*.17;
- glass=mix(glass,vec3(1.,.71,.37),lit*(.04+.92*night));
- col=mix(col,glass,mix(windowMask,.69,smoothstep(83.,180.,dist)));
- col*=.68+.32*smoothstep(0.,14.,pos.y);
- }
- if(m>1.5&&m<2.5)col=color;
- if(m>2.5&&m<3.5){
- float wave=sin(pos.z*2.+t*1.6+sin(pos.x*1.4+t))+sin(pos.x*3.+t);
- col=mix(vec3(.02,.53,.58)*(1.-night*.75),sky,.28+.13*wave);
- col+=vec3(.75,.55,.31)*smoothstep(1.6,2.,wave)*sun;
- }
- if(m>3.5&&m<4.5)col=col*.91+sky*(.15+.18*cos(pos.y*14.))+.18*sun;
- if(m>4.5)col=mix(col,sky,.31+.085*sin(pos.y*4.+ray.x*2.));
- if(m<-.5){
- vec2 g=abs(mod(pos.xz+25.,50.)-25.);
- float u=min(g.x,g.y),v=max(g.x,g.y);
- col+=.045*(hash(floor(pos.xz*26.))-.5);
- col-=.042*(1.-smoothstep(.16,.56,abs(abs(u-2.8)-.86)));
- float white=step(5.62,u)*step(u,5.75)*step(7.,v)+step(6.6,v)*step(v,8.35)*step(u,5.45)*step(.43,fract(u+.25));
- if(white>.5)col=vec3(.91,.87,.79)*(1.-night*.67);
- if(u>.08&&u<.21&&v>8.6&&fract(v*.2)<.66)col=vec3(1.,.75,.28);
- col*=.76+.24*smoothstep(-.4,.4,pos.x*.015+sin(pos.z*.11)+.4);
- float lamp=length(vec2(u-5.,v-15.));
- col+=vec3(.75,.46,.15)*night*(1.-smoothstep(0.,6.,lamp));
- vec2 diff=pos.xz-driver.xy;
- float along=dot(diff,vec2(sin(driver.z),cos(driver.z)));
- float side=abs(dot(diff,vec2(cos(driver.z),-sin(driver.z))));
- col+=vec3(.95,.88,.57)*night*step(1.6,along)*(1.-smoothstep(2.,21.,along))*(1.-smoothstep(0.,1.5+along*.25,abs(side-.72)));
- col+=vec3(.7,.026,.008)*(1.-smoothstep(.0,2.1,length(vec2(side-.72,along+2.25))))*(.17+.6*night);
- col=mix(col,sky*.58,wet*.4);
- col+=wet*vec3(.69,.24,.14)*pow(max(0.,cos(pos.x*.8+sin(pos.z*17.)*.35)),16.)*.41;
- }
- if(m< -1.5)col*=mix(vec3(.48,.53,.73),vec3(.87,.86,.95),night);
- if(m>5.5)col=color*(.39+.22*night);
- gl_FragColor=vec4(mix(col,fog,smoothstep(36.,225.-wet*64.,dist)),1.);
-}`)
-gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
-gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
-const U=n=>gl.getUniformLocation(program,n)
-let lift=0,data=[],ox=0,oz=0,C=1,S=0
-function place(x,z,a=0){ox=x;oz=z;C=cos(a);S=sin(a)}
-function tri(a,b,c,k,l=1,m=0){
- let r=(k>>16)*l/255,g=((k>>8)&255)*l/255,h=(k&255)*l/255
- for(let v of [a,b,c])data.push(ox+C*v[0]+S*v[2],v[1]+lift,oz+C*v[2]-S*v[0],r,g,h,m)
-}
-function quad(a,b,c,d,k,l=1,m=0){tri(a,b,c,k,l,m);tri(a,c,d,k,l,m)}
-function box(x,y,z,w,h,d,k,m=0,taper=1,shift=0){
- let r=w/2,s=d/2,u=r*taper,v=s*taper,Y=y+h,Z=z+shift
- let a=[x-r,y,z-s],b=[x+r,y,z-s],c=[x+r,y,z+s],e=[x-r,y,z+s],
- A=[x-u,Y,Z-v],B=[x+u,Y,Z-v],F=[x+u,Y,Z+v],E=[x-u,Y,Z+v]
- quad(a,b,B,A,k,.77,m);quad(b,c,F,B,k,.61,m);quad(c,e,E,F,k,.92,m);quad(e,a,A,E,k,1,m)
- quad(A,B,F,E,k,1.08,m===1?0:m)
-}
-function tile(x,y,z,w,d,k,m=0){quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],k,1,m)}
-function palm(x,z){
- let h=5+rand()*3
- box(x,0,z,.42,h,.45,0x85584e,0,.62,.65)
- for(let i=0;i<10;i++){
- let a=i*PI/5,b=sin(a),c=cos(a),y=h+rand(),r=2+rand()*1.7
- let root=[x,h,z+.65],tip=[x+b*r,h-rand()*1.7,z+.65+c*r],mid=[x+1.6*b,y+.5,z+.65+1.6*c]
- for(let j of [-.54,.54]){
- let q=[mid[0]+c*j,y,mid[2]-b*j]
- tri(root,mid,q,0x238674,1+j*.35);tri(q,mid,tip,0x186c5c,1+j*.48)
- }}
-}
-const paint=[0xff392f,0x1adde5,0xffbd18,0x8966fa,0xeef4ff,0x1b2542,0xd7ff36,0xfe549f,0x1783fc,0x167668],dark=0x12182c
-const edge=500,chunks=new Map(),lots=new Map()
-function district(X,Z){
- return Z< -350?'Лагуна':Z>350?'Северный порт':X< -250?'Сады':X>250?'Мотор-парк':abs(X)+abs(Z)<300?'Финансовый центр':'Ривьера'
-}
-function lot(i,j){
- let id=i*100+j
- if(lots.has(id))return lots.get(id)
- let X=i*50+25,Z=j*50+25,zone=district(X,Z),list=[]
- seed=7123+(i+11)*773+(j+12)*17713
- for(let b of [-1,1])for(let d of [-1,1]){
- let u=X+8*b,w=Z+8*d,kind=rand(),r=5+rand()*2.2
- let type=zone==='Северный порт'?'cargo':zone==='Сады'&&kind<.7||kind<.13?'park':zone==='Мотор-парк'&&kind<.65?'shop':zone==='Лагуна'?'hotel':'tower'
- if(i===0&&j===-9)type='park'
- let height=type==='hotel'?6+floor(rand()*5)*3:type==='shop'?5:type==='cargo'?3+3*floor(rand()*3):8+floor(rand()**1.5*(zone==='Финансовый центр'?88:31))
- list.push({u,w,r,height,type,k:floor(rand()*6)})
- }
- let result={X,Z,list,id};lots.set(id,result);return result
-}
-function beam(A,B,r,k,m=0){
- let [x,y,z]=A,[u,v,w]=B
- let dx=u-x,dy=v-y,dz=w-z,L=hypot(dx,dy)||1
- let a=-dy*r/L,b=dx*r/L
- quad([x+a,y+b,z],[x-a,y-b,z],[u-a,v-b,w],[u+a,v+b,w],k,1,m)
- quad([x,y,z-r],[x,y,z+r],[u,v,w+r],[u,v,w-r],k,.8,m)
-}
-function tree(x,z){
- box(x,0,z,.44,3,.44,0x734436)
- for(let i=0;i<3;i++){let b=i*2.09
- box(x+sin(b)*.9,1.9+i*.42,z+cos(b)*.9,3.2,2.4,3.2,[0x217c63,0x399967,0x71b85b][i],0,.38)}
-}
-function building({u,w,r,height:h,type,k},detail){
- let size=2*r,accent=[0x52f7ec,0xff7591,0xffb052,0x9295ff,0xffe6a8,0x49cfff][k]
- if(type==='park'){
- tile(u,.162,w,15.7,15.7,0x5ca56d)
- if(detail){tree(u-3,w+2);tree(u+3,w-4);box(u,.24,w,3,.4,.7,0xad6e48);box(u,.63,w-.32,3,.62,.12,0xe3975a)}
- return
- }
- if(type==='cargo'){
- for(let y=0;y<h;y+=3)for(let s of [-1,1]){
- let K=[0xe2684a,0x297ea8,0x388983,0xeaa845,0x973b49,0x497197][(k+y+s+6)%6]
- box(u+s*r*.47,y+.16,w,r*.9,2.95,size,K)
- if(detail)for(let n=-4;n<=4;n++)box(u+s*r*.47+n*.49,y+.2,w,.1,2.84,size+.1,K)
- }
- return
- }
- let K=[0xf1b18c,0x819bb9,0x6ab8ca,0xf2dad3,0x636e91,0xf4ca93][k]
- // Ground silhouettes use the road material to preserve stripes in shade.
- let stretch=min(24,h*.65)
- for(let Y of [.012,.154]){
- let M=Y>.1?6:-2
- let run=Y>.1?min(stretch,w%50>=0?w%50-6.6:43.4+w%50):stretch
- if(run>0)quad([u-r,Y,w+r],[u+r,Y,w+r],[u+r-run*.19,Y,w-run],[u-r-run*.19,Y,w-run],Y>.1?0xcac1bc:0x343649,1,M)
- }
- box(u,.16,w,size,h,size,K,1)
- box(u,h,w,size+.42,.56,size+.42,0xe4dfe2)
- if(h>26){box(u,h+.6,w,size*.67,h*.15,size*.67,K,1);box(u,h*1.15+.6,w,size*.69,.32,size*.69,accent,2);box(u,h*1.15,w,.18,7,.18,dark);box(u,h*1.15+7,w,.35,.3,.35,0xff314f,2)}
- if(!detail)return
- if(k%2===0&&type==='tower'){
- for(let y=6;y<h;y+=6)box(u,y,w,size+.25,.13,size+.25,0x324359)
- for(let s of [-1,1])box(u+s*(r-.76),3.7,w,.13,h-3.7,size+.16,accent,2)
- }
- if(type==='hotel'||type==='shop'){
- for(let s of [-1,1])for(let n=-4;n<=4;n++){
- let color=n%2===0?0xfff0ce:accent
- let X=u+n*1.03
- box(X,2.77,w+s*(r+.63),1.04,.16,1.3,color)
- box(X,2.5,w+s*(r+1.23),1.04,.32,.13,color)
- }}
- 
- box(u,.18,w,size+.14,3.2,size+.14,0x24526a,5)
- box(u,3.35,w,size+.95,.36,size+.95,dark)
- box(u,3.55,w,size+1,.13,size+1,accent,2)
- if(type==='hotel')for(let y=6;y<h;y+=3)box(u,y,w,size+1.5,.27,size+1.5,0xffedde)
- for(let s of [-1,1]){
- for(let p of [-1,1])box(u+s*r,.18,w+p*r,.51,h,.51,K)
- box(u+s*(r+.18),.18,w,.35,2.9,2.2,dark)
- box(u,.18,w+s*(r+.18),2.2,2.9,.35,dark)
- if(type==='shop')for(let n=-2;n<=2;n++)box(u+n*2,.24,w+s*(r+.1),1.93,2.8,.24,n%2?0x67748a:0x9ca6ad)
- }
-}
-function makeChunk(l,detail){
- let {X,Z,id,list}=l;seed=1271+id
- place(0,0);data=[]
- box(X,0,Z,37,.15,37,0xcac1bc)
- for(let item of list)building(item,detail)
- if(detail)for(let s of [-1,1]){
- palm(X+17*s,Z-8);palm(X-6,Z+17*s)
- box(X+17*s,0,Z+10,.16,5.6,.16,dark)
- beam([X+17*s,5.5,Z+10],[X+20*s,6.1,Z+10],.09,dark)
- box(X+20*s,6,Z+10,1.45,.15,.4,0xffedb5,2)
- box(X+16*s,0,Z+16*s,.14,4,.14,dark)
- box(X+16*s,3,Z+16*s,.5,1.32,.52,dark)
- box(X+16*s,3.91,Z+16*s,.53,.27,.54,0xff3759,2)
- box(X+16*s,3.51,Z+16*s,.53,.27,.54,0xc57836)
- box(X+15*s,4.36,Z+16*s,2.59,.66,.17,0x077a79)
- box(X+15*s,4.35,Z+16*s,1.96,.07,.19,0xe6eee4)
- box(X+14.25*s,4.35,Z+16*s,.13,.32,.21,0xe6eee4)
- box(X+16*s,3.1,Z+16*s,.54,.27,.55,0x104741)
- box(X+17*s,.16,Z+3,.8,1,.8,0x2a545d)
- if(Z< -450){
- let U=X+10*s
- palm(U,-511)
- box(U,0,-517,.1,2.2,.1,dark)
- for(let n=0;n<12;n++){
- let b=n*PI/6,c=b+PI/6
- tri([U,2.65,-517],[U+2*sin(b),2,-517+2*cos(b)],[U+2*sin(c),2,-517+2*cos(c)],n%2?0xff6547:0xfff8ec)}
- box(U,.08,-514,1,.1,2.2,0x30aadd)
- }
- if(Z>450){
- let U=X+10*s
- box(U,0,510,1.3,25,1.3,0xf4a34b)
- box(U,24,515,1,1.3,28,0xffbb33)
- box(U,12,527,.14,12,.14,dark)
- box(U,11,527,1.5,1,1.5,dark)
- }}
- let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
- let out={buf,n:data.length/7,detail};data=[];return out
-}
-tile(0,-.55,0,2300,2300,0,3)
-tile(0,-.07,0,1054,1054,0xfdd095)
-tile(0,0,0,1013,1013,0x343649,-1)
-function city(angle,aspect){
- let seen=new Set(),range=high?5:3
- for(let i=max(-10,floor(x/50)-range);i<=min(9,floor(x/50)+range);i++)
- for(let j=max(-10,floor(z/50)-range);j<=min(9,floor(z/50)+range);j++){
- let l=lot(i,j),dx=l.X-x,dz=l.Z-z,fwd=dx*sin(angle)+dz*cos(angle)
- if(fwd< -47||abs(dx*cos(angle)-dz*sin(angle))>max(0,fwd)*aspect*.72+65||hypot(dx,dz)>range*50+23)continue
- let c=chunks.get(l.id),detail=hypot(dx,dz)<(high?113:75)
- if(!c||detail&&!c.detail){if(c)gl.deleteBuffer(c.buf);chunks.set(l.id,c=makeChunk(l,detail))}
- draw(c.buf,c.n);seen.add(l.id)
- }
- if(chunks.size>120)for(let [id,c] of chunks)if(!seen.has(id)){gl.deleteBuffer(c.buf);chunks.delete(id)}
-}
-function wheel(){
- if(hypot(x-25,z+425)>265)return
- place(25,-425)
- for(let s of [-1,1])beam([s*11,0,0],[0,21,0],.49,0xf1e3cc)
- for(let i=0;i<32;i++){
- let b=i*PI/16+t*.12,c=b+PI/16
- for(let r of [16,18]){
- let p=[r*sin(b),21+r*cos(b),0],q=[r*sin(c),21+r*cos(c),0]
- beam(p,q,.18,r===16?0xff82b6:0x77ffee,2)
- if(i%2===0&&r===18){beam([0,21,0],p,.08,0xffeed9);box(p[0],p[1]-1.7,0,2,1.5,2,paint[i%9]);box(p[0],p[1]-.3,0,2.3,.16,2.3,0xffedbe,2)}
- }}
-}
-const fixed=gl.createBuffer(),moving=gl.createBuffer(),count=data.length/7
-gl.bindBuffer(gl.ARRAY_BUFFER,fixed);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);data=[]
-function draw(buf,num){
- gl.bindBuffer(gl.ARRAY_BUFFER,buf)
- for(let [n,size,o] of [['p',3,0],['c',3,12],['mat',1,24]]){
- let a=gl.getAttribLocation(program,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,28,o)}
- gl.drawArrays(gl.TRIANGLES,0,num)
-}
-// name, power, top speed, steering rate, length, roof height, width
-const fleet=[
- ['Vega GT',14,37,2.26,4.62,1.28,2.13],
- ['Canyon 4×4',11,30,1.94,4.9,1.99,2.2],
- ['Rift RS',18,45,2.41,4.88,1.12,2.18],
- ['Metro',12,29,2.72,3.54,1.52,1.78],
- ['Dune Pickup',12,32,1.86,5.66,1.92,2.18],
- ['Atlas Van',9,26,1.75,5.76,2.65,2.27],
- ['Solar Taxi',13,34,2.23,4.74,1.54,1.99],
- ['Pulse Moto',21,42,3.04,2.45,1.22,.72],
- ['Coast Bus',7,23,1.37,8.6,3.13,2.54],
- ['Volt Rally',16,36,2.64,4.18,1.62,2.02]]
-function tire(X,Y,Z,r,side,rich,spin=0){
- let N=rich?20:8
- function p(offset,n,R){let b=n*2*PI/N+spin;return [X+side*offset,Y+R*cos(b),Z+R*sin(b)]}
- for(let i=0;i<N;i++){
- quad(p(-.28,i,r),p(0,i,r),p(0,i+1,r),p(-.28,i+1,r),0x111422,.96+.12*sin(i))
- tri([X,Y,Z],p(0,i,r),p(0,i+1,r),0x101324)
- tri([X+.012*side,Y,Z],p(.012,i,r*.68),p(.012,i+1,r*.68),i%2?0x465167:0xd9e4ed)
- if(rich){quad(p(.018,i,r*.7),p(.018,i+1,r*.7),p(.018,i+1,r*.62),p(.018,i,r*.62),0xb6c4d6)}
- }
-}
-function car(X,Z,A,k,cop=false,type=0,hero=false){
- place(X,Z,A)
- let [name,p,top,turn,L,H,W]=fleet[type],d=L/2,w=W/2,rich=hero||hypot(X-x,Z-z)<20
- let tall=[1,4,5,8].includes(type),r=tall?.48:type===3?.32:.387,B=tall?1.12:type===2?.71:.83
- tile(0,.044-lift,0,W+.32,L+.38,0x202235)
- if(type===7){
- for(let j of [-1,1])for(let s of [-1,1])tire(.14*s,.39,j*.86,.385,s,rich,hero?spin:0)
- box(0,.43,0,.51,.47,1.32,k,4,.78)
- box(0,.85,-.35,.49,.18,1.15,dark)
- box(0,.84,.59,.56,.47,.57,k,4,.65)
- box(0,1.21,.63,.94,.06,.12,dark)
- box(0,.85,-.94,.34,.1,.07,0xff2642,2)
- box(0,1.05,.87,.27,.12,.08,0xffeaad,2)
- for(let s of [-1,1]){
- beam([.22*s,.49,-.28],[.29*s,.91,.2],.109,dark)
- beam([.29*s,.91,.2],[.16*s,1.04,-.24],.13,dark)
- beam([.26*s,1.58,.12],[.39*s,1.24,.63],.097,0x323d52)
- }
- box(0,1,-.28,.49,.68,.39,0x30374c,0,1.2,.43)
- box(0,1.67,.24,.47,.44,.49,k,4,.8);box(0,1.82,.4,.45,.16,.29,dark);return
- }
- let cab=type===4?.65:type===8?0:type===5?0:type===2?-.18:-.14
- let len=type===4?L*.45:type===8||type===5?L*.98:type===1||type===3||type===9?L*.76:L*.64
- let taper=type===8||type===5?.96:tall?.84:type===2?.53:.65
- // Cross sections with bevelled shoulders, tapered nose and inset sill
- let sections=[[-1,.89,.86],[-.83,1,1],[-.31,.96,1.02],[.32,.97,1],[.72,1,.96],[1,.85,tall?.9:.73]]
- let prev
- for(let [dz,width,height] of sections){
- let b=w*width,y=B*height
- let pts=[[-b*.91,.18],[ -b,.36],[-b,y*.82],[-b*.82,y],[b*.82,y],[b,y*.82],[b,.36],[b*.91,.18]].map(([u,Y])=>[u,Y,dz*d])
- if(prev)for(let i=0;i<7;i++)quad(prev[i],prev[i+1],pts[i+1],pts[i],i===0||i===6?dark:k,[.4,.62,.97,1.1,.94,.7,.5][i],i===0||i===6?0:4)
- if(abs(dz)===1)for(let i=1;i<7;i++)tri(pts[0],pts[i],pts[i+1],k,.85,4)
- prev=pts
- }
- let glass=0x102038
- box(0,B*.88,cab,W*.89,H-B*.88,len,glass,5,taper,-.09)
- box(0,H-.035,cab-.09,W*.91*taper,.08,len*taper+.04,k,4,.93)
- if(type===5)box(0,B*.86,-.76,W*.92,H-B*.86,L*.68,k,4,.98)
- if(type===4){box(0,B,-1.62,W*.88,.12,2,dark);box(0,B+.12,-1.62,W*.72,.025,1.8,0x343448)}
- if(type===6&&!cop){box(0,H+.05,0,.86,.27,.46,0xffc92c,2);box(0,H+.12,-.24,.63,.12,.03,dark)}
- if(type===1||type===9)for(let s of [-1,1])box(s*w*.62,H+.04,cab,.09,.13,len*.87,dark)
- if(type===8)for(let j=-3;j<=3;j++)box(0,B+.1,j,W*.91,H-B-.09,.12,k)
- for(let s of [-1,1]){
- 
- box(.58*w*s,B*.68,-d-.014,.52*w,.115,.07,hero&&keys.s?0xff9273:0xff1839,2)
- box(.58*w*s,B*.58,d,.52*w,.105,.08,0xffefcf,2)
- box(s*(w+.04),B+.12,cab+len*.34,.25,.135,.23,k,4)
- if(rich){
- for(let j of [-1,1])beam([s*w*.884,B*.89,cab+j*len*.49],[s*w*.89*taper,H,cab-.09+j*len*taper*.49],.049,k)
- box(.73*w*s,.245,-d-.056,.24,.114,.11,0x728090)
- box(.73*w*s,.245,-d-.12,.17,.078,.012,hero&&boosting?0x60ffff:dark,hero&&boosting?2:0)
- box(w*.989*s,.34,0,.035,.064,L*.44,0x92dbf8)
- }
- for(let j of [-1,1])tire(s*(w+.03),r+.015,j*d*.62,r,s,rich,hero?spin:0)
- if([0,2,9].includes(type))box(.62*s,B,-d*.83,.067,.22,.19,dark)
- }
- if([0,2,9].includes(type))box(0,B+.2,-d*.83,W*.97,.073,.29,type===2?k:dark)
- box(0,.3,-d-.04,W*.57,.21,.08,dark)
- box(0,.34,-d-.088,.43,.128,.018,0xf5ebcf)
- if(rich){
- for(let j=-2;j<=2;j++)box(.058*j,.371,-d-.099,.029,.065,.01,dark)
- for(let j=-3;j<=3;j++)box(.107*j,.18,-d+.06,.038,.12,.43,dark)
- for(let s of [-1,1]){
- box(.58*w*s,B*.68-.032,-d-.056,.46*w,.032,.018,0xffa688,2)
- box(.58*w*s,B*.68+.046,-d-.056,.46*w,.016,.018,0xff9187,2)
- if(type===0||type===2){
- box(.59*w*s,B*.91,-d*.79,.35,.017,.41,dark)
- for(let i=0;i<4;i++)box(.59*w*s,B*.94,-d*.79-.17+i*.1,.33,.027,.039,k)
- }
- }
- }
- box(0,B*.68,-d-.021,W*.38,.038,.08,0xff1839,2)
- if(cop)for(let s of [-1,1])box(s*.34,H+.08,0,.64,.17,.3,(floor(t*7)%2?1:-1)===s?0xff3049:0x478aff,2)
-}
-function human(x,z,a,k,f){
- place(x,z,a)
- tile(0,.04,0,.77,.68,0x343448)
- box(0,.84,0,.49,.73,.34,k,0,1.19);box(0,1.04,-.2,.39,.45,.16,0x24314a,0,.87);box(0,1.14,-.29,.31,.06,.02,0xffdb72);box(0,1.7,.186,.38,.07,.027,dark)
- box(0,1.53,0,.36,.4,.36,0xcb8666)
- box(0,1.81,-.03,.41,.19,.41,dark)
- box(0,1.86,.22,.39,.06,.2,dark)
- box(0,1.4,-.17,.54,.15,.15,k)
- for(let i of [-1,1]){
- box(.15*i,.12,0,.21,.76,.22,dark,0,1,f*i)
- box(.15*i,.04,-f*i,.23,.16,.35,0xfef5df)
- box(.37*i,.89,f*i,.16,.61,.18,k,0,1,-f*i)
- box(.37*i,.76,f*i,.15,.17,.17,0xcb8666)
- }}
-const ramps=[[-3,-288],[197,-125],[-203,225],[397,300],[-403,-250],[97,25]]
-const services=[[-50,-400],[300,100],[400,-400],[-400,400],[-250,0],[150,400]]
-let air=0,vertical=0,runway=0,jumpRecord=0,custom=null,serviceCooldown=0
-function roadExtras(){
- for(let [u,w] of ramps){
- if(hypot(u-x,w-z)>145)continue
- place(u,w)
- quad([-2,.025,-4],[2,.025,-4],[2,1.3,4],[-2,1.3,4],0x29354a)
- for(let s of [-1,1]){
- tri([s*2,.03,-4],[s*2,1.3,4],[s*2,.03,4],0xff7121)
- beam([s*1.94,.04,-4],[s*1.94,1.34,4],.075,0xffdb2d,2)
- for(let j=0;j<3;j++){
- let z0=j*2-3
- beam([s*1.42,.09+(z0+4)*.16,z0],[0,.09+(z0+5)*.16,z0+1],.13,0x77ffee,2)
- }}
- }
- for(let [u,w] of services){
- if(hypot(u-x,w-z)>155)continue
- place(u,w,t*.47)
- for(let j=0;j<16;j++)box(3.9*cos(j*PI/8),.05,3.9*sin(j*PI/8),.73,.1,.79,0x47f8b1,2)
- box(0,2.4,0,.49,1.92,.49,0x6fffab,2);box(0,3.14,0,1.92,.47,.47,0x6fffab,2);box(0,3.14,0,.47,.47,1.92,0x6fffab,2)
- }
- // Boats heading along the south beach
- if(z< -330)for(let i=0;i<9;i++){
- let u=(t*5+131*i)%1180-590
- place(u,-557-19*(i%3),PI/2);lift=.17*sin(t*2+i)
- box(0,-.52,0,2.6,1.25,8,0xf3eee2,0,1.28)
- box(0,.71,-.8,2.7,.98,4.3,0x284465,5,.79)
- box(0,1.65,-.8,2.9,.18,4.2,0xfbf5ef)
- box(0,1.8,-1,.12,3,.12,dark)
- tri([0,4.8,-1],[0,2.2,-1],[0,2.2,2.8],paint[i],1,2)
- lift=0
- }
-}
-const jobs=[
- ['Экспресс',0,[[ -3,-350,'Забери посылку'],[-150,-350,'Отель у сада'],[-300,-200,'Доставка в сады'],[-200,0,'Финиш у башни']]],
- ['Кольцо',140,[[0,-450,'Старт у колеса'],[350,-450,'Южная прямая'],[350,0,'Мотор-парк'],[350,350,'Крановый мост'],[-350,350,'Северная прямая'],[-350,-450,'Спуск к пляжу'],[0,-450,'Финиш на пляже']]],
- ['Перехват',90,[[0,0,'Забери кейс'],[0,450,'Прорвись в порт'],[-250,450,'Уходи от погони'],[-250,150,'Укрытие']]],
- ['Такси',0,[[50,-400,'Забери пассажира'],[150,-150,'Ривьера'],[0,100,'Офисы'],[-400,100,'Ботанический сад'],[-450,-450,'Пляжная остановка']]],
- ['Портовый рейс',0,[[400,400,'Склад № 1'],[450,500,'Терминал'],[500,200,'Восточный пост'],[500,-250,'Восточное шоссе'],[300,-250,'Автомастерская']]],
- ['Прогулка',0,[[0,0,'Свободная поездка']]]]
-let money=0,color=0,stage=0,high=true,sound=true,model=0,mode=0,weather=0,light=0,viewId=0,tuning=0,found=[],best=[],finished=0
-try{
- jumpRecord=Number(localStorage.jumpBest)||0;let p=JSON.parse(localStorage.sol4)
- if(p)[money,color,stage,high,sound,model,mode,weather,light,viewId,tuning,found,best,finished]=p
- else if(localStorage.sol3)[money,color,,high,sound]=JSON.parse(localStorage.sol3)
-}catch{}
-function save(){try{localStorage.jumpBest=String(jumpRecord);localStorage.sol4=JSON.stringify([money,color,stage,high,sound,model,mode,weather,light,viewId,tuning,found,best,finished])}catch{}}
-let x=-2.8,z=-439,a=0,v=0,t=0,playing=false,foot=false,park,heat=0,fuel=100,police=[],keys={},notice=0,damage=0,grace=0,limit=0,cam=0
-let spin=0,boosting=false,orbit=0,drag=null,coast=0,elapsed=0,wide=false,slide=0,braking=false,trail=[],marks=[],route=jobs[mode][2]
-if(jobs[mode][1])stage=0
-const gems=Array.from({length:36},(_,i)=>[-450+i%6*150, -450+floor(i/6)*150+50])
-const traffic=Array.from({length:252},(_,i)=>({lane:(floor(i/4)%21-10)*50,u:(i*137.24+28)%1010-505,s:i%4<2?1:-1,h:i%2,speed:6+(i*7%11),k:paint[(i*3)%10],type:floor(i/3)%10}))
-function blocked(X,Z,r){
- if(max(abs(X),abs(Z))+r>525)return true
- let i=floor(X/50),j=floor(Z/50)
- if(i< -10||i>=10||j< -10||j>=10)return false
- return lot(i,j).list.some(b=>b.type!=='park'&&abs(b.u-X)<b.r+r&&abs(b.w-Z)<b.r+r)
-}
-function hitCar(X,Z,A,type){
- let [, , , ,L,H,W]=fleet[type]
- for(let offset of [-1,0,1]){
- let d=offset*(L-W)*.5
- if(blocked(X+sin(A)*d,Z+cos(A)*d,W*.53))return true
- }
- return false
-}
-function reset(){
- air=vertical=runway=0;custom=null;x=-2.8;z=-439;a=cam=v=heat=damage=limit=stage=elapsed=slide=orbit=0;foot=false;police=[];trail=[];marks=[];fuel=100;grace=3;boosting=false;save()
-}
-function labels(){
- let [name,p,top]=fleet[model]
- $('sound').textContent=sound?'Звук вкл.':'Без звука'
- $('quality').textContent=high?'Высокая':'Экономная'
- $('model').textContent=name+'　›'
- $('mission').textContent=jobs[mode][0]+'　›'
- $('weather').textContent=['Ясно','Ливень','Туман'][weather]
- $('light').textContent=['Смена суток','Полдень','Закат','Ночь'][light]
- $('tune').textContent=tuning===3?'Мотор MAX':'Мотор +　$'+(200+150*tuning)
- $('intro').textContent='$'+money+'　 /　 '+Math.round((top+2*tuning)*3.6)+' км/ч　 /　 '+found.length+' из 36 кристаллов'
- $('summary').textContent=route[stage][2]+(best[mode]?'　·　Рекорд '+best[mode].toFixed(1)+' с':'')+'　·　Рейсов '+finished+(jumpRecord?'　·　Прыжок '+jumpRecord+' м':'')
-}
-function refresh(){labels();save();render()}
-$('model').onclick=()=>{
- if(vertical!==0||abs(v)>3){$('intro').textContent='Для смены транспорта остановись на земле';return}
- if(foot){$('intro').textContent='Вернись к машине для смены транспорта';return}
- let next=(model+1)%fleet.length
- if(hitCar(x,z,a,next)){ $('intro').textContent='Для этой модели нужно больше места';return }
- model=next;v=slide=0;refresh()
-}
-$('mission').onclick=()=>{custom=null;mode=(mode+1)%jobs.length;stage=limit=elapsed=0;route=jobs[mode][2];refresh()}
-$('weather').onclick=()=>{weather=(weather+1)%3;refresh()}
-$('light').onclick=()=>{light=(light+1)%4;refresh()}
-$('tune').onclick=()=>{
- if(tuning>=3)return
- let cost=200+tuning*150
- if(money<cost){$('intro').textContent='Нужно ещё $'+(cost-money);return}
- money-=cost;tuning++;refresh()
-}
-$('camera').onclick=()=>{viewId=(viewId+1)%3;orbit=0;save();msg(['Погоня','Панорама','Низкая камера'][viewId])}
-$('map').onclick=e=>{
- if(wide){
- let r=$('map').getBoundingClientRect(),U=(e.clientX-r.left)/r.width-.5,V=.5-(e.clientY-r.top)/r.height
- if(hypot(U,V)>.05){
- let X=clamp(Math.round(U*240/.212/50)*50,-500,500),Z=clamp(Math.round(V*240/.212/50)*50,-500,500)
- custom=[X,Z,'Своя метка'];msg('Маршрут к перекрёстку')
- }else{custom=null;msg('Маршрут задания')}
- }else msg('Коснись карты для метки · центр для сброса')
- wide=!wide;$('map').classList.toggle('wide',wide);hudTime=-1
-}
-$('hud').onpointerdown=e=>{if(e.target===$('hud')){drag=e.clientX;$('hud').setPointerCapture(e.pointerId)}}
-$('hud').onpointermove=e=>{if(drag!==null&&e.target===$('hud')){orbit+=(e.clientX-drag)*.009;drag=e.clientX;coast=1.6}}
-$('hud').onlostpointercapture=e=>{if(e.target===$('hud'))drag=null}
-let audio,motor,volume
-function startAudio(){
- if(!window.AudioContext)return
- if(!audio){audio=new AudioContext();motor=audio.createOscillator();volume=audio.createGain();volume.gain.value=0;motor.type='triangle';motor.connect(volume);volume.connect(audio.destination);motor.start()}
- audio.resume()
-}
-function beep(f){if(!audio||!sound)return;let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.12;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.33);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}
-function msg(s){$('note').textContent=s;notice=t+2.6}
-function pause(){
- playing=false;keys={};drag=null;orbit=0;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'))
- if(volume)volume.gain.value=0
- $('hud').hidden=true;$('menu').hidden=false;$('start').textContent='Продолжить　 →'
- refresh()
-}
-labels()
-$('start').onclick=()=>{playing=true;$('hud').hidden=false;$('menu').hidden=true;startAudio()
- if(navigator.maxTouchPoints&&!navigator.userAgent.includes("; wv)")&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}
-$('pause').onclick=pause;$('reset').onclick=()=>{reset();pause()}
-$('paint').onclick=()=>{if(money<150){$('intro').textContent='Нужно $150. Сейчас у тебя $'+money;return}
- money-=150;color=(color+1)%paint.length;pause();render()}
-$('quality').onclick=()=>{high=!high;labels();save();resize()}
-$('sound').onclick=()=>{sound=!sound;labels();save()}
-function use(){
- if(!playing)return
- if(foot){
- if(hypot(x-park.x,z-park.z)>4)return msg('Подойди к своей машине')
- ;({x,z,a}=park);foot=false;v=slide=0;cam=a
- }else{
- if(vertical!==0||abs(v)>3)return msg('Сначала остановись')
- for(let side of [1,-1]){
- let X=x+cos(a)*2*side,Z=z-sin(a)*2*side
- if(!blocked(X,Z,.33)){park={x,z,a};x=X;z=Z;foot=true;air=vertical=runway=v=slide=0;break}
- }}
-}
-$('use').onclick=use
-for(let b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true;b.classList.add('on')}
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=false;b.classList.remove('on')}
-}
-onkeydown=e=>{let k=e.key.toLowerCase();if(!e.repeat&&k==='e')use();if(playing&&!e.repeat&&k==='c')$('camera').onclick();if(k==='escape')pause();keys[k]=true}
-onkeyup=e=>keys[e.key.toLowerCase()]=false
-onblur=()=>{if(playing)pause()}
-document.onvisibilitychange=()=>{if(document.hidden&&playing)pause()}
-function chase(){
- if(heat<=0){police=[{x,z,a}];trail=[]}
- heat=18
-}
-function step(dt){
- t+=dt;grace-=dt;coast-=dt
- if(drag===null&&coast<=0)orbit*=Math.exp(-dt*5)
- let [,power,top,handling,L,H,W]=fleet[model]
- let gas=+!!keys.w-!!keys.s,turn=+!!keys.d-!!keys.a
- boosting=!!(keys[' ']&&keys.w&&fuel>0&&!foot)
- braking=!!keys.b&&!foot
- if(air>1.3){turn*=.28;gas=0}
- if(foot){slide=0;v=gas*(keys[' ']?9:5)}
- else{
- fuel=clamp(fuel+dt*(boosting?-27:7),0,100)
- let maxV=top+2*tuning+(boosting?16:0)
- v+=dt*(gas*(gas*v<0?27:boosting?power*2:power+tuning*1.6)-v*.24)
- if(v>maxV)v=max(maxV,v-dt*28)
- v=max(-11,v)
- if(!gas||braking)v=Math.sign(v)*max(0,abs(v)-dt*(braking?24:5))
- spin+=dt*v/.39
- }
- let old=a
- a+=turn*dt*(foot?2.8:Math.sign(v)*min(abs(v)*.34,handling*(braking?1.44:1)))
- if(!foot&&hitCar(x,z,a,model))a=old
- if(!foot)slide+=((braking?-.54:weather===1?-.22:-.08)*turn*v-slide)*min(1,dt*6)
- cam+=Math.atan2(sin(a-cam),cos(a-cam))*min(1,dt*7)
- let X=x+(sin(a)*v+cos(a)*slide)*dt,Z=z+(cos(a)*v-sin(a)*slide)*dt
- if(foot?!blocked(X,Z,.31):!hitCar(X,Z,a,model)){x=X;z=Z}
- else{if(abs(v)>10&&!foot){damage+=14;beep(85)}v*=-.23;slide=0}
- if(braking&&abs(v)>8&&(!marks.length||t-marks[marks.length-1].time>.035)){
- marks.push({x,z,a,time:t,w:W*.38});if(marks.length>54)marks.shift()
- }
- while(marks.length&&marks[0].time<t-5)marks.shift()
- serviceCooldown-=dt
- if(!foot){
- for(let [u,w] of services)if(serviceCooldown<=0&&hypot(x-u,z-w)<4&&(damage>0||fuel<99)){
- damage=0;fuel=100;serviceCooldown=6;msg('Сервис · кузов и нитро восстановлены');beep(540)
- }
- let ramp=ramps.find(([u,w])=>abs(x-u)<2&&abs(z-w)<=4)
- if(vertical===0&&ramp&&v*cos(a)>=0){
- air=(z-ramp[1]+4)*.16
- if(air>1.13&&v*cos(a)>10){vertical=5+abs(v)*.13;runway=0;beep(330)}
- }else if(air>0||vertical!==0){
- vertical-=19*dt;air+=vertical*dt;runway+=abs(v)*dt
- if(air<=0){air=vertical=0
- if(runway>9){
- let distance=floor(runway),record=distance>jumpRecord
- if(record){jumpRecord=distance;money+=75;save()}
- msg('Прыжок '+distance+' м'+(record?' · Рекорд +$75':''))}
- runway=0}
- }
- }
- if(custom&&hypot(x-custom[0],z-custom[1])<8){custom=null;msg('Ты на месте')}
- for(let q of traffic){
- q.u+=q.s*q.speed*dt;if(abs(q.u)>505)q.u=-504*q.s
- q.x=q.h?q.u:q.lane-2.7*q.s;q.z=q.h?q.lane+2.7*q.s:q.u
- if(!foot&&air<1.6&&grace<=0&&abs(q.x-x)<7&&abs(q.z-z)<7){
- let dx=q.x-x,dz=q.z-z,side=abs(dx*cos(a)-dz*sin(a)),along=abs(dx*sin(a)+dz*cos(a))
- if(side<W*.45+.85&&along<L*.44+1.04){
- v*=-.31;grace=2;damage+=16;beep(95);chase();msg('Полиция на хвосте! Уходи 18 с')
- }}}
- trail.push({x,z,a,time:t});while(trail.length&&trail[0].time<t-1.6)trail.shift()
- if(heat>0){
- heat-=dt;let p=police[0],goal=trail[0];p.x=goal.x;p.z=goal.z;p.a=goal.a
- if(heat<15&&hypot(x-p.x,z-p.z)<3){damage+=dt*33;msg('Уезжай от патруля!')}
- if(heat<=0){police=[];msg('Погоня окончена')}
- }
- if(damage>=100){money=max(0,money-100);reset();msg('Возвращение в гараж');return}
- for(let i=0;i<gems.length;i++){
- let [u,w]=gems[i]
- if(abs(x-u)<5&&abs(z-w)<5&&!found.includes(i)){found.push(i);money+=100;msg('Кристалл '+found.length+'/36　+$100');beep(1040);save()}
- }
- if(mode!==5){
- if(stage>0){
- elapsed+=dt
- if(limit>0&&(limit-=dt)<=0){stage=limit=elapsed=0;msg('Время вышло. Вернись на старт');save()}
- }
- let [gx,gz]=route[stage]
- if(hypot(gx-x,gz-z)<8){
- let reward=stage===route.length-1?350:stage===0?0:75
- if(mode===3&&model===6)reward*=2
- money+=reward;stage=(stage+1)%route.length
- if(stage===1){limit=jobs[mode][1];elapsed=0;if(mode===2)chase()}
- if(!stage){
- finished++;if(jobs[mode][1])best[mode]=min(best[mode]||Infinity,elapsed)
- limit=0;damage=0;police=[];heat=0;fuel=100
- }
- msg((stage===1?'Старт!':stage?'Точка пройдена':'Финиш · '+elapsed.toFixed(1)+' с')+(reward?'　+$'+reward:''));beep(720);save()
- }}
- if(t>notice&&$('note').textContent)$('note').textContent=''
- if(volume){motor.frequency.value=35+power+abs(v)*3;volume.gain.value=sound&&!foot?.04:0}
-}
-function radar(){
- let [gx,gz,title]=custom||route[stage],dx=gx-x,dz=gz-z
- let bearing=Math.atan2(dx,dz)-a
- let arrow='↑↗→↘↓↙←↖'[(Math.round(bearing*4/PI)%8+8)%8]
- $('info').innerHTML=(mode===5&&!custom?district(x,z):title)+'<br><span style="color:#ffdc76">'+(mode===5&&!custom?'Кристаллы '+found.length+'/36':arrow+'　'+Math.round(hypot(dx,dz))+' м'+(limit?'　·　'+Math.ceil(limit)+' с':''))+'</span>'
- $('stats').innerHTML='$ '+money+(heat>0?'<br>🚨 '+Math.ceil(heat)+' с':'')
- $('speed').innerHTML=foot?'ПЕШКОМ':Math.round(abs(v)*3.6)+' <span style="font-size:12px">КМ/Ч</span><br><span style="font: bold 11px Arial">НИТРО '+floor(fuel)+'　·　АВТО '+Math.ceil(100-damage)+'%</span>'
- $('use').textContent=foot?'Сесть':'Выйти';$('boost').textContent=foot?'БЕГ':'НИТРО'
- document.querySelector('[data-k=w]').textContent=foot?'ИДТИ':'ГАЗ'
- $('brake').hidden=foot
- map.fillStyle='#146078';map.fillRect(0,0,240,240)
- map.save();map.translate(120,120)
- let scale=wide?.212:.84
- if(!wide)map.rotate(-a)
- map.scale(scale,-scale)
- if(!wide)map.translate(-x,-z)
- map.fillStyle='#26314a';map.fillRect(-525,-525,1050,1050)
- map.fillStyle='#295d56';map.fillRect(-500,-350,250,700)
- map.fillStyle='#778399'
- for(let i=-500;i<=500;i+=50){map.fillRect(i-4,-505,8,1010);map.fillRect(-505,i-4,1010,8)}
- function dot(X,Z,r,c){map.beginPath();map.arc(X,Z,r/scale,0,7);map.fillStyle=c;map.fill()}
- for(let i=0;i<36;i++)if(!found.includes(i))dot(...gems[i],wide?1.8:4,'#67faff')
- for(let [u,w] of services)dot(u,w,wide?3:6,'#46ff94')
- for(let [u,w] of ramps)dot(u,w,wide?2:5,'#ff8153')
- if(mode!==5||custom){
- let k=wide?1:min(1,124/max(1,hypot(dx,dz)))
- dot(x+k*dx,z+k*dz,wide?5:10,'#ffcb46')
- }
- if(foot)dot(park.x,park.z,6,'#75ffca')
- if(heat>0)dot(police[0].x,police[0].z,7,'red')
- map.translate(x,z);map.rotate(-a);map.scale(1/scale,1/scale);map.fillStyle='#fff';map.beginPath();map.moveTo(0,12);map.lineTo(-8,-9);map.lineTo(8,-9);map.fill();map.restore()
-}
-let hudTime=-1
-function render(){
- let W=sky.canvas.width,H=sky.canvas.height,aspect=W/H
- let roof=fleet[model][5],angle=playing?cam+orbit:cam-.72,pitch=playing?[.215,.39,.105][viewId]:.157
- let back=foot?5:(playing?[5.55,9.5,4.2][viewId]:5.3)+fleet[model][4]*.49
- while(back>1&&blocked(x-sin(angle)*back,z-cos(angle)*back,.12))back-=.45
- let night=[(1-cos(t*.028))*.5,0,.1,1][light],wet=weather===1?1:weather===2?.76:0
- let day=light===1
- let fog=day?[.64,.86,1]:[1-.91*night,.67-.57*night,.5-.28*night]
- fog=fog.map(f=>f*(1-wet*.65)+wet*(.46-night*.29))
- let grad=sky.createLinearGradient(0,0,0,H*.44)
- grad.addColorStop(0,day?'#3889dc':'rgb('+[72-65*night,95-87*night,202-165*night].join(',')+')')
- grad.addColorStop(.59,day?'#87c6ff':'rgb('+[245-208*night,128-98*night,160-77*night].join(',')+')')
- grad.addColorStop(1,'rgb('+fog.map(n=>n*255).join(',')+')')
- sky.fillStyle=grad;sky.fillRect(0,0,W,H)
- if(night>.5){sky.fillStyle='#f9eddf';for(let i=0;i<130;i++)sky.fillRect(((i*738.71-angle*H*.7)%W+W)%W,H*.31*((i*7.121)%1),1.6,1.6)}
- // Cirrus bands and distant birds on the horizon.
- sky.save()
- for(let n=0;n<28;n++){
- let u=((n*270.775+t*2-angle*H*.7)%(W*1.5)+W*1.5)%(W*1.5)-W*.25
- let Y=(.035+.19*((n*.735)%1))*H
- sky.fillStyle=night>.5?'#dacdff0b':'#ffe6c925'
- sky.beginPath();sky.ellipse(u,Y,(.07+.22*((n*.314)%1))*W,1+n%4,-.018,0,PI*2);sky.fill()
- }
- sky.restore()
- let sun=.038-angle
- if(cos(sun)>0&&!wet){
- sky.save();sky.shadowBlur=H*.12;sky.shadowColor='#fff998';sky.fillStyle=night>.6?'#e7eaff':'#ffefae';sky.beginPath();sky.arc(W*(playing||aspect<=1.3?.5:.66)+Math.tan(sun)*H*.77,H*(.5-.77*Math.tan(pitch+.13)),H*.066,0,7);sky.fill();sky.restore()}
- if(night<.6)for(let n=0;n<7;n++){
- let u=W*.55+H*(Math.tan(.02-angle)*.73+.032*n+.04*sin(t*.4+n)),Y=H*(.092+.048*sin(n+t*.41))
- sky.strokeStyle='#352341a8';sky.beginPath();sky.moveTo(u-4,Y+2*cos(t*4+n));sky.lineTo(u,Y+1);sky.lineTo(u+4,Y+2*cos(t*4+n));sky.stroke()
- }
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- let height=foot?2.75:air*.87+(playing?[3.16,6.6,1.74][viewId]:2.15)+max(0,roof-1.3)
- gl.uniform3f(U('eye'),x-sin(angle)*back,height,z-cos(angle)*back)
- gl.uniform4f(U('view'),sin(angle),cos(angle),sin(pitch),cos(pitch))
- gl.uniform1f(U('offsetX'),playing?0:aspect>1.3?.32:0);gl.uniform1f(U('ASPECT'),aspect);gl.uniform1f(U('night'),night);gl.uniform1f(U('t'),t);gl.uniform3fv(U('fog'),fog)
- gl.uniform1f(U('wet'),wet);gl.uniform3f(U('driver'),x,z,a)
- draw(fixed,count);city(angle,aspect)
- data=[];wheel();roadExtras()
- if(foot){car(park.x,park.z,park.a,paint[color],false,model);human(x,z,a,0xff784d,v?.26*sin(t*12):0)}
- else {lift=air;car(x,z,a,paint[color],false,model,true);lift=0}
- for(let q of traffic)if(hypot(q.x-x,q.z-z)<(high?115:70))car(q.x,q.z,(q.h?PI/2:0)+(q.s<0?PI:0),q.type===6?0xffbe24:q.k,false,q.type)
- for(let p of police)if(hypot(p.x-x,p.z-z)>3.4)car(p.x,p.z,p.a,0xf2f6ff,true,6)
- for(let i=0;i<336;i++){
- let X=(i%21-10)*50+(i%2?7.4:-7.4),Z=(i*67+t*1.35)%1006-503
- if(hypot(X-x,Z-z)<(high?92:53))human(X,Z,0,paint[i%9],.19*sin(t*6+i))
- }
- for(let p of marks){place(p.x,p.z,p.a);for(let s of [-1,1])tile(p.w*s,.023,0,.22,1.4,0x1c1c2a)}
- for(let i=0;i<36;i++){
- let [u,w]=gems[i];if(found.includes(i)||hypot(u-x,w-z)>125)continue
- place(u,w,t*2);box(0,.68,0,.04,.94,.04,0x16e9ed,2,27);box(0,1.62,0,1.08,.56,1.08,0xa9ffff,2,.07)
- }
- if(mode!==5||custom){
- let [gx,gz]=custom||route[stage];place(gx,gz,t)
- for(let i=0;i<24;i++){
- let b=i*PI/12;box(4*sin(b),.08,4*cos(b),.6,.19,.56,0xffd24b,2)
- }
- let y=3+sin(t*3)*.33
- box(0,y,0,.1,1.3,.1,0xffd444,2,17);box(0,y+1.3,0,1.7,1.3,1.7,0xfff089,2,.05)
- }
- if(weather===1){
- place(x,z,angle)
- for(let i=0;i<420;i++){
- let X=sin(i*325)*13,Z=cos(i*19)*12+4,Y=12-((i*3.897+t*18)%12)
- beam([X,Y,Z],[X+.05,Y+.42,Z],.009,0x92aac0,2)
- }}
- gl.bindBuffer(gl.ARRAY_BUFFER,moving);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);draw(moving,data.length/7)
- if(playing&&t-hudTime>.06){radar();hudTime=t}
-}
-function resize(){
- let scale=min(devicePixelRatio,(high?1500:840)/max(innerWidth,innerHeight))
- for(let c of [sky.canvas,gl.canvas]){c.width=innerWidth*scale;c.height=innerHeight*scale}
- gl.viewport(0,0,gl.canvas.width,gl.canvas.height);render()
-}
-onresize=resize;step(0);resize()
-let last=performance.now()
-function frame(now){
- let dt=min(.12,(now-last)/1000);last=now
- if(playing){while(dt>0){step(min(dt,.02));dt-=.02}render()}
- requestAnimationFrame(frame)
-}
-requestAnimationFrame(frame)
-</script></html>
+<canvas id="world"></canvas>
+<section id="cover" hidden><div class="kicker" id="location">ЛАГУНА　 •　 03</div><div><h1>SOL <i>CITY</i></h1><h2>ГОРИЗОНТ</h2></div>
+<div id="lead">Первый вечер в Лагуне. В кармане ни цента.<br>Курьер ждёт у почты, а на углу стоит красное купе.</div>
+<div class="flex"><button id="start" class="primary">Начать　 →</button><button id="help">Управление</button><button id="settings">Настройки</button></div></section>
+<section id="intro" hidden><div><span class="kicker">СОЛНЕЧНОЕ ПОБЕРЕЖЬЕ</span><br><strong>ЛАГУНА</strong></div><button id="skip">Пропустить　›</button></section>
+<div id="hud" hidden>
+<div id="lefttop"><canvas id="map" width="270" height="270"></canvas><button id="camera">Вид</button></div>
+<div id="task"></div><div id="status"></div><button id="pause">Ⅱ</button><button id="phone" aria-label="Телефон">▣</button>
+<div id="stick"><b id="knob"></b></div>
+<div id="ctrl" class="foot">
+<button id="drift" data-key="drift" hidden>Ручник</button><button id="action">Рядом</button>
+<button id="boost" data-key="boost">Бег</button><button id="jump" data-key="jump">Прыжок</button>
+<button id="reverse" data-key="reverse" hidden>Назад</button><button id="gas" class="primary" data-key="go" hidden>Газ</button>
+</div><div id="speed"></div></div>
+<div id="overlay" hidden><section id="sheet"><div id="top"><button id="back">‹</button><div id="title"></div><div id="credit"></div><button id="close">✕</button></div><div id="body"></div></section></div>
+<div id="toast"></div><div id="loader"><b>SOL CITY</b><div class="kicker" id="loading">ЗАГРУЗКА ГОРОДА</div></div>
+<script>window.addEventListener('error',function(e){if(!document.getElementById('loader').hidden)document.getElementById('loading').textContent='Ошибка запуска · '+e.message})</script>
+<script src="sol.js"></script>
+</html>

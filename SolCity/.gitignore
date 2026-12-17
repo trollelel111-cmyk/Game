@@ -1,0 +1,7 @@
+node_modules/
+.gradle/
+app/build/
+app/src/main/assets/sol.js
+app/src/main/assets/three-license.txt
+Horizon.html
+local.properties

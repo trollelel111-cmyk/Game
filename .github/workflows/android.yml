@@ -1,17 +1,35 @@
-name: Sol City APK
+name: Sol City Horizon
 on: [push, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  apk:
+  assets:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: cd SolCity && npm install --ignore-scripts --no-audit --no-fund && npm run build
+      - run: cd SolCity && npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Horizon
+          path: |
+            SolCity/Horizon.html
+            SolCity/app/src/main/assets/sol.js
+            SolCity/app/src/main/assets/three-license.txt
+            SolCity/package-lock.json
+  apk:
+    needs: assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Horizon
+          path: SolCity
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - run: cd SolCity && node test.cjs
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -21,11 +39,16 @@ jobs:
           name: SolCity
           path: SolCity/app/build/outputs/apk/debug/app-debug.apk
   browser:
+    needs: assets
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --ignore-scripts --no-save playwright-core@1.52.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: Horizon
+          path: SolCity
+      - run: cd SolCity && npm ci --no-audit --ignore-scripts
       - run: node SolCity/browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

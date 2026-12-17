@@ -1,43 +1,53 @@
-const fs=require('fs'),vm=require('vm'),html=fs.readFileSync(__dirname+'/app/src/main/assets/index.html','utf8')
-let buffers=0
-const stub=new Proxy({canvas:{},getShaderParameter:()=>1,getProgramParameter:()=>1,createLinearGradient:()=>stub,getUniformLocation:(_,n)=>n,bufferData:(_,d)=>{
- if(!d.every(Number.isFinite)||d.length%21)throw Error('bad triangles')
- buffers++
-}}, {get:(o,k)=>k in o?o[k]:()=>{}})
-const elements={}
-function get(id){return elements[id]??={getContext:()=>stub,dataset:{},classList:stub}}
-let env={document:{getElementById:get,querySelector:get,querySelectorAll:()=>[]},innerWidth:844,innerHeight:390,devicePixelRatio:1,requestAnimationFrame:()=>{},performance,console,onblur:null,onresize:null,onkeydown:null,onkeyup:null,localStorage:{},assert:require('node:assert/strict')}
-vm.runInNewContext(html.split('<script>')[1].split('</script>')[0]+`
-playing=true;render()
-keys.w=true;for(let i=0;i<240;i++)step(.02)
-assert.equal(stage,1)
-keys={};v=0;use();assert(foot);use();assert(!foot)
-for(let i=0;i<10;i++){
- reset();assert.equal(model,i);render()
- keys.w=true;keys[' ']=true;step(.02);assert(v>0&&fuel<100);keys={}
- $('model').onclick()
-}
-assert.equal(model,0)
-for(let j=0;j<5;j++){
- reset();assert.equal(mode,j)
- for(let point of route){[x,z]=point;assert(!blocked(x,z,.4));grace=3;step(.02)}
- assert.equal(stage,0);assert.equal(finished,j+1);$('mission').onclick()
-}
-assert.equal(mode,5)
-reset();chase();for(let i=0;i<920;i++){x=-3;z=-440+i*.25;grace=2;step(.02)}
-assert(heat<=0);assert.equal(police.length,0)
-for(let X=-475;X<=475;X+=50){x=X;z=X;weather=(weather+1)%3;render()}
-assert(chunks.size<=120)
-reset();x=-3;z=-294;v=32;keys={w:true}
-let peak=0
-for(let i=0;i<100;i++){grace=3;step(.02);peak=Math.max(peak,air)}
-assert(peak>2);assert.equal(air,0);assert(jumpRecord>10)
-keys={};[x,z]=services[0];damage=45;fuel=12;v=0;step(.01)
-assert.equal(damage,0);assert.equal(fuel,100)
-for(const [u,w] of ramps.concat(services,gems))assert(!blocked(u,w,.4))
-reset()
-assert(blocked(526,0,1))
-$('tune').onclick();assert.equal(tuning,1)
-assert.equal(JSON.parse(localStorage.sol4)[10],1)
-console.log("All driving, mission, streaming and save checks passed")
-`,env)
+const assert=require('node:assert/strict')
+;(async()=>{
+ const {Game,routes}=await import('./src/sim.mjs')
+ const {light,vehicle,dist,local,solid,fleet,region,edge,town,spacing,at,obstruct}=await import('./src/world.mjs')
+ let g=new Game(),idle={turn:0,gas:0}
+ const tick=(n,k=idle)=>{for(let i=0;i<n;i++)g.step(.02,k)}
+ assert(!g.car&&!g.s.owned.length&&!g.s.money)
+ assert.equal(g.s.cities.length,1)
+ assert.equal(new Set(Array.from({length:441},(_,i)=>town(i%21-10,Math.floor(i/21)-10).name)).size,441)
+ assert(!solid({x:edge-1,z:0}));assert(solid({x:edge+1,z:0}))
+ let lots=local(g.p,4).flatMap(b=>b.lots)
+ for(let b of lots)assert(!solid(b.door))
+ tick(55,{turn:0,gas:1})
+ console.log('Initial action',g.context().key,g.p)
+ assert.equal(g.context().key,'drive');g.use();assert(g.car)
+ tick(165);assert(g.heat>0)
+ g.use();assert(!g.car);assert.equal(g.context().key,'drive')
+ let b=g.lots[0];Object.assign(g.p,b.door);g.use();assert(g.room)
+ g.exitRoom();assert(dist(g.p,b.door)<.01)
+ g=new Game();g.cars=[];g.npc=[];g.p.x=50
+ let c=vehicle({x:3,z:17},0,3,2,'traffic');c.cruise=12;c.v=7;g.ai=[c]
+ g.time=Array.from({length:18},(_,i)=>i).find(i=>light(0,0,i,0)==='red'&&light(0,0,i+4,0)==='red')
+ for(let n=0;n<170;n++){g.traffic(.02);g.time+=.02}
+ assert(c.z>10&&c.v<.5,'red light '+c.z+' / '+c.v)
+ for(let reason of ['player','car','pedestrian']){
+ c=vehicle({x:3,z:50},0,3,4,'traffic');c.cruise=11;c.v=7;g.ai=[c];g.npc=[];g.p.x=50
+ let q={x:3,z:40}
+ if(reason==='player')Object.assign(g.p,q)
+ if(reason==='car'){let lead=vehicle(q,0,3,2);lead.cruise=0;g.ai.push(lead)}
+ if(reason==='pedestrian')g.npc=[q]
+ for(let n=0;n<200;n++)g.traffic(.02)
+ assert(c.z>43&&c.v<.5&&c.reason===reason,reason+' '+c.z+' '+c.v)
+ }
+ g=new Game();g.s.money=100000
+ for(let i=0;i<fleet.length;i++){
+ if(i===10)continue
+ assert(g.order(i));assert(!obstruct(g.last));assert(g.s.owned.includes(i))
+ }
+ for(let i=0;i<routes.length;i++){
+ g=new Game();g.startRoute(i);g.ai=[];g.npc=[];g.cars=[]
+ if(i===5)continue
+ for(let q of g.course.slice()){
+ assert(!solid(q));Object.assign(g.p,{x:q.x,z:q.z});g.car=vehicle(q,0,0,0,'mine');g.refresh=10;g.step(.02,idle)
+ }
+ assert.equal(g.s.finished,1,routes[i][0])
+ }
+ g=new Game();g.startRoute(5);g.refresh=20;g.ai=[];g.npc=[];g.cars=[]
+ g.car=vehicle({x:3,z:-92},0,1,1,'mine');g.car.v=28
+ tick(110,{turn:0,gas:1});assert(g.s.jump>15);assert.equal(g.car.air,0)
+ g.car=null;g.s.money=200;g.travel(town(1,0));assert.equal(g.s.money,140);assert.equal(region(g.p).x,spacing)
+ g=new Game();tick(1600);assert(g.ai.every(c=>Number.isFinite(c.x+c.z+c.a)))
+ console.log('World, doors, theft, traffic, garage, missions, jumps and travel OK')
+})().catch(err=>{console.error(err);process.exitCode=1})
