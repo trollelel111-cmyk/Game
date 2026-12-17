@@ -291,7 +291,7 @@ function ferris(b,x,z,t){
 export class Renderer{
  constructor(canvas,g){
  this.g=g
- const R=this.r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ const R=this.r=new T.WebGLRenderer({canvas,antialias:!!g.s.quality,powerPreference:'high-performance',preserveDrawingBuffer:/Android/.test(navigator.userAgent)})
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap
  const s=this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(63,1,.075,760)
  s.fog=new T.FogExp2(0xf7ceb6,.0065)
@@ -328,7 +328,7 @@ export class Renderer{
  }
  resize(){
  const w=innerWidth,h=innerHeight
- this.r.setPixelRatio(min(devicePixelRatio,(this.g.s.quality?1440:850)/max(w,h)))
+ this.r.setPixelRatio(min(devicePixelRatio,(this.g.s.quality?1440:800)/max(w,h)))
  this.r.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
  this.r.shadowMap.enabled=!!this.g.s.quality;this.key=''
  }
@@ -337,9 +337,9 @@ export class Renderer{
  b.begin();b.detail=false;this.lights=[];this.wheels=[];this.lamps=[]
  this.floor.visible=!g.room
  if(g.room){b.detail=true;room(b,g.room.kind);b.end();return}
- let all=local(p,g.s.quality?4:3)
+ let all=local(p,g.s.quality?4:2)
  for(let m of all){
- let {x,z,T,urban}=m,D=hypot(x-p.x,z-p.z),near=D<116
+ let {x,z,T,urban}=m,D=hypot(x-p.x,z-p.z),near=D<(g.s.quality?116:78)
  roads(b,m)
  for(let h of m.lots)house(b,h,near)
  b.group()
@@ -428,10 +428,12 @@ export class Renderer{
  for(let i=0;i<3;i++)B.add('oval',0,4.09-i*.44,.234,.33,.33,.12,state===['red','amber','green'][i]?[0xff263c,0xffb915,0x4bff94][i]:0x36393e,'flat')
  }
  for(let v of g.cars.concat(g.ai)){
- v.night=night>.4;let d=dist(p,v);if(d<(high?98:62))vehicleMesh(B,v,d<(high?29:19),false,t)
+ v.night=night>.4;let d=dist(p,v)
+ if(d>20&&!menu&&(v.x-p.x)*sin(g.cam+g.orbit)-(v.z-p.z)*cos(g.cam+g.orbit)<-10)continue
+ if(d<(high?98:57))vehicleMesh(B,v,d<(high?29:13),false,t)
  }
  for(let n of g.officers)person(B,n,false,true,t)
- for(let n of g.npc){let d=dist(p,n);if(d<(high?49:29))person(B,n,false,d<17,t)}
+ for(let n of g.npc){let d=dist(p,n);if(d<(high?49:26))person(B,n,false,d<(high?17:9),t)}
  for(let n of g.fauna)if(dist(p,n)<24)animal(B,n,t)
  for(let m of g.tracks){B.group(m.x,.056,m.z,m.a);for(let sign of [-1,1])B.box(sign*.79,0,0,.21,.014,1.42,ink)}
  for(let r of g.ramps)if(dist(r,p)<120){
@@ -452,7 +454,7 @@ export class Renderer{
  }
  if(wet===1){
  B.group(p.x,0,p.z)
- for(let i=0;i<294;i++)B.box(sin(i*47)*10,11-(i*.371+t*14)%11,cos(i*13)*10,.011,.39,.011,0xa0b2ca,'flat',0,0,.16)
+ for(let i=0;i<(high?294:96);i++)B.box(sin(i*47)*10,11-(i*.371+t*14)%11,cos(i*13)*10,.011,.39,.011,0xa0b2ca,'flat',0,0,.16)
  }
  }
  if(c){c.night=night>.4;vehicleMesh(B,c,true,true,t)}

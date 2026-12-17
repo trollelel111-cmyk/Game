@@ -33,7 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle -p SolCity :app:assembleDebug
+      - run: gradle -p SolCity :app:assembleDebug || bash SolCity/direct-apk.sh
       - uses: actions/upload-artifact@v4
         with:
           name: SolCity

@@ -5,10 +5,23 @@ import {sin,cos,hypot,abs,min,max,round,floor,PI,clamp,wrap,at,bearing,dist,near
 const $=id=>document.getElementById(id)
 let old={}
 try{old=JSON.parse(localStorage.horizon3)||{}}catch{}
+// Save GPU memory on smaller phones. The high quality preset remains selectable.
+if(old.quality==null&&/Android/i.test(navigator.userAgent)&&((navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||4)<4))old.quality=0
 const g=new Game(old),s=g.s
 g.persist=data=>{try{localStorage.horizon3=JSON.stringify(data)}catch{}}
 let view
 try{view=new Renderer($('world'),g)}catch(e){$('loading').textContent='Нужен WebGL. Обнови Android System WebView.';throw e}
+let lost=false,restoreTimer
+$('world').addEventListener('webglcontextlost',event=>{
+ event.preventDefault();lost=true;clear();s.quality=0;g.save()
+ $('loader').hidden=false;$('loading').textContent='Восстановление графики…'
+ console.warn('Horizon: GPU context lost')
+ restoreTimer=setTimeout(()=>{if(lost)location.reload()},9000)
+})
+$('world').addEventListener('webglcontextrestored',()=>{
+ clearTimeout(restoreTimer);lost=false;view.resize();view.render(phase!=='game')
+ $('loader').hidden=true
+})
 let phase='intro',screenId='',parent='',intro=0,startTime=performance.now(),keys={},joy={x:0,y:0},drag=null,release=0,lastPaint=-1,hold=new Map(),toastUntil=0,appSound=null,motor,amp,radio=false,lastBeat=-1,mapScale=640,dialog='',selectCity={i:0,j:0},radioBase=0
 function audio(){
  if(!window.AudioContext)return
@@ -367,10 +380,12 @@ onkeydown=e=>{
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{clear();if(phase==='game'&&!screenId)open('pause')}
 document.onvisibilitychange=()=>{if(document.hidden){clear();g.save();if(phase==='game'&&!screenId)open('pause')}}
-onresize=()=>{view.resize();view.render(phase!=='game')}
+onresize=()=>{if(!lost){view.resize();view.render(phase!=='game')}}
 let last=performance.now()
 function frame(now){
+ if(!s.quality&&phase==='game'&&now-last<31){requestAnimationFrame(frame);return}
  let dt=clamp((now-last)/1000,0,.115);last=now
+ if(lost){requestAnimationFrame(frame);return}
  if(phase==='intro'){
  intro=clamp(1-(now-startTime)/3150,0,1)
  view.render(true,intro*intro)

@@ -6,7 +6,7 @@ export ANDROID_SERIAL=emulator-5554
 "$ANDROID_HOME/emulator/emulator" -avd Horizon -port 5554 -accel on -no-boot-anim -no-snapshot -no-window -no-audio -no-metrics -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 > emulator.log 2>&1 &
 emu=$!
 cleanup(){
-  timeout 8 adb logcat -d -s AndroidRuntime:E chromium:E | tail -40 || true
+  timeout 8 adb logcat -d | grep -Ei 'Horizon:|GLES.*error|AndroidRuntime.*FATAL|chromium.*(webgl|error|context lost|GPU process)' | tail -30 || true
   tail -20 emulator.log || true
   kill "$emu" || true
 }
@@ -27,11 +27,16 @@ echo 'Installing APK'
 timeout 42 adb install -r build/app-debug.apk
 echo 'Opening game'
 timeout 48 adb shell am start -W -n city.sol.horizon/city.sol.MainActivity
-sleep 30
+sleep 7
+# Close the system fullscreen tutorial, then wait for the application's own menu.
+timeout 12 adb shell input tap 963 379
+sleep 33
 timeout 8 adb shell pidof city.sol.horizon
 timeout 16 adb exec-out screencap -p > android-menu.png
 timeout 12 adb shell input tap 208 525
-sleep 15
+sleep 26
 timeout 16 adb exec-out screencap -p > android-play.png
 timeout 8 adb shell pidof city.sol.horizon
-test -s android-menu.png && test -s android-play.png
+sleep 9
+timeout 16 adb exec-out screencap -p > android-confirm.png
+test -s android-menu.png && test -s android-play.png && test -s android-confirm.png
